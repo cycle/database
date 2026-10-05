@@ -6,17 +6,27 @@ namespace Cycle\Database\Tests\Feature\MySQL\Schema;
 
 use Cycle\Database\Driver\Handler;
 use Cycle\Database\Exception\HandlerException;
+use Cycle\Database\Injection\Fragment;
+use Cycle\Database\Schema\AbstractColumn;
 use Cycle\Database\Tests\Feature\Common\Schema\DatetimeColumnTest as CommonClass;
 use Cycle\Testing\Database\Assert\SchemaAssert;
 use Cycle\Testing\Database\Attribute\OnlyDriver;
 use Cycle\Testing\Database\Driver;
 use Testo\Assert;
+use Testo\Data\DataProvider;
 use Testo\Expect;
 use Testo\Test;
 
 #[OnlyDriver(Driver::MySQL)]
 final class DatetimeColumnTest extends CommonClass
 {
+    public static function fractionalCurrentTimestampProvider(): iterable
+    {
+        yield 'datetime(6)' => ['datetime', 6];
+        yield 'datetime(3)' => ['datetime', 3];
+        yield 'timestamp(6)' => ['timestamp', 6];
+    }
+
     #[Test]
     public function testTimestampDatetimeZero(): void
     {
@@ -69,5 +79,44 @@ final class DatetimeColumnTest extends CommonClass
 
         Assert::same($schema->column('datetime_data')->getInternalType(), 'datetime');
         Assert::same($schema->column('datetime_data')->getSize(), 3);
+    }
+
+    #[Test]
+    #[DataProvider('fractionalCurrentTimestampProvider')]
+    public function testCurrentTimestampWithSize(string $type, int $size): void
+    {
+        $schema = $this->schema('table');
+        $schema->primary('id');
+        $schema->$type('target', size: $size)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+
+        $saved = $this->schema('table');
+        Assert::same($saved->column('target')->getSize(), $size);
+        Assert::equals($saved->column('target')->getDefaultValue(), new Fragment(AbstractColumn::DATETIME_NOW));
+
+        $saved->$type('target', size: $size)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
+        Assert::false($saved->getComparator()->hasChanges());
+
+        $this->database->table('table')->insertOne(['id' => 1]);
+        Assert::notNull($this->database->table('table')->select('target')->fetchAll()[0]['target']);
+    }
+
+    #[Test]
+    public function testExistingCurrentTimestampWithSizeIsReflected(): void
+    {
+        $this->database->execute(
+            'CREATE TABLE `table` (
+                `id` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                `target` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+            )',
+        );
+
+        $schema = $this->schema('table');
+        Assert::equals($schema->column('target')->getDefaultValue(), new Fragment(AbstractColumn::DATETIME_NOW));
+
+        $schema->datetime('target', size: 6)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
+        Assert::false($schema->getComparator()->hasChanges());
     }
 }
