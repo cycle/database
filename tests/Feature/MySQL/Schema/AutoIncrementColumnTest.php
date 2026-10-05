@@ -21,6 +21,12 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
         yield 'bigPrimary' => ['bigPrimary', 'bigPrimary'];
     }
 
+    public static function addedIndexProvider(): iterable
+    {
+        yield 'unique index' => [true];
+        yield 'index' => [false];
+    }
+
     #[Test]
     public function testAutoIncrementColumnIsNotAddedToPrimaryKey(): void
     {
@@ -98,6 +104,63 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
         Expect::exception(SchemaException::class)->withMessageContaining('`number`');
 
         $schema->save();
+    }
+
+    #[Test]
+    #[DataProvider('addedIndexProvider')]
+    public function testAddAutoIncrementColumnToExistingTable(bool $unique): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->string('title')->nullable(true);
+        $schema->setPrimaryKeys(['id']);
+        $schema->index(['title']);
+        $schema->save();
+
+        $table = $this->database->table('auto_increment');
+        $table->insertOne(['id' => 'a', 'title' => 'first']);
+        $table->insertOne(['id' => 'b', 'title' => 'second']);
+
+        $schema = $this->schema('auto_increment');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->index(['number'])->unique($unique);
+        $schema->string('note')->nullable(true);
+        $schema->index(['note']);
+        $schema->save();
+
+        SchemaAssert::sameAsInDb($schema);
+
+        $saved = $this->schema('auto_increment');
+        Assert::same($saved->getPrimaryKeys(), ['id']);
+        Assert::true($saved->hasIndex(['number']));
+        Assert::true($saved->hasIndex(['note']));
+
+        $table->insertOne(['id' => 'c', 'title' => 'third']);
+        Assert::same(
+            $table->select('id', 'number')->orderBy('id')->fetchAll(),
+            [['id' => 'a', 'number' => 1], ['id' => 'b', 'number' => 2], ['id' => 'c', 'number' => 3]],
+        );
+    }
+
+    #[Test]
+    public function testAddAutoIncrementColumnWithoutKeyThrowsException(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+
+        try {
+            $schema->save();
+            Assert::fail('SchemaException expected');
+        } catch (SchemaException $e) {
+            Assert::string($e->getMessage())->contains('`number`');
+        }
+
+        Assert::false($this->schema('auto_increment')->hasColumn('number'));
     }
 
     #[Test]
