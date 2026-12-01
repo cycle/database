@@ -12,8 +12,10 @@ use Cycle\Database\Driver\CompilerCache;
 use Cycle\Database\Driver\DriverInterface;
 use Cycle\Database\Driver\Postgres\PostgresCompiler;
 use Cycle\Database\Driver\Postgres\PostgresDriver;
+use Cycle\Database\Driver\SQLite\Injection\CompileJson;
 use Cycle\Database\Driver\SQLite\SQLiteCompiler;
 use Cycle\Database\Driver\SQLite\SQLiteDriver;
+use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Injection\Parameter;
@@ -100,6 +102,91 @@ final class CompilerCacheTest
             static fn(\Closure $db): array => [
                 $db('')->insert('t')->values(['x' => 1])->onConflict(OnConflict::target('x')->doUpdate(['y' => new Fragment('?', 3), 'z' => 4])),
                 $db('')->insert('t')->values(['x' => 1])->onConflict(OnConflict::target('x')->doUpdate(['y' => new Fragment('?', 3), 'w' => 4])),
+            ],
+        ];
+        yield 'update of the same table under another prefix' => [
+            static fn(\Closure $db): array => [
+                $db('a_')->update('t', ['x' => 1])->where('id', 1),
+                $db('b_')->update('t', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'update of other columns' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1, 'y' => 2])->where('id', 1),
+                $db('')->update('t', ['x' => 1, 'z' => 2])->where('id', 1),
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'update of another table' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t1', ['x' => 1])->where('id', 1),
+                $db('')->update('t2', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'update with another condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+                $db('')->update('t', ['x' => 1])->where('uid', 1),
+                $db('')->update('t', ['x' => 1])->where('id', '>', 1),
+                $db('')->update('t', ['x' => 1])->where('id', 'IN', new Parameter([1, 2])),
+                $db('')->update('t', ['x' => 1])->where('id', 'IN', new Parameter([1, 2, 3])),
+                $db('')->update('t', ['x' => 1]),
+            ],
+        ];
+        yield 'update setting a fragment, an expression or a parameter of the same text' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => new Fragment('y + 1')])->where('id', 1),
+                $db('')->update('t', ['x' => new Expression('y + 1')])->where('id', 1),
+                $db('')->update('t', ['x' => 'y + 1'])->where('id', 1),
+                $db('')->update('t', ['x' => new Fragment('?', 'y + 1')])->where('id', 1),
+            ],
+        ];
+        yield 'update setting a json expression or an expression of the same text' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => new CompileJson('data->name')])->where('id', 1),
+                $db('')->update('t', ['x' => new Expression((new CompileJson('data->name'))->getTokens()['expression'])])->where('id', 1),
+            ],
+        ];
+        yield 'update setting a fragment with parameters followed by another column' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => new Fragment('x + ?', 2), 'y' => 3])->where('id', 4),
+                $db('')->update('t', ['x' => new Fragment('x + ?', 5), 'y' => 6])->where('id', 7),
+            ],
+        ];
+        yield 'update setting null' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+                $db('')->update('t', ['x' => null])->where('id', 1),
+            ],
+        ];
+        yield 'update setting an array or a nested query, which stay uncached' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => [1, 2]])->where('id', 1),
+                $db('')->update('t', ['x' => new Parameter([1, 2, 3])])->where('id', 1),
+                $db('')->update('t', ['x' => $db('a_')->select('y')->from('u')->limit(1)])->where('id', 1),
+                $db('')->update('t', ['x' => $db('b_')->select('y')->from('u')->limit(1)])->where('id', 1),
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'delete from the same table under another prefix' => [
+            static fn(\Closure $db): array => [
+                $db('a_')->delete('t')->where('id', 1),
+                $db('b_')->delete('t')->where('id', 1),
+            ],
+        ];
+        yield 'delete from another table or with another condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t1')->where('id', 1),
+                $db('')->delete('t2')->where('id', 1),
+                $db('')->delete('t2')->where('uid', 1),
+                $db('')->delete('t2')->where('id', 'IN', new Parameter([1, 2])),
+                $db('')->delete('t2'),
+            ],
+        ];
+        yield 'delete with a nested query from another prefix' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where('id', 'IN', $db('a_')->select('id')->from('u')->where('x', 1)),
+                $db('')->delete('t')->where('id', 'IN', $db('b_')->select('id')->from('u')->where('x', 2)),
             ],
         ];
     }
@@ -285,6 +372,8 @@ final class CompilerCacheTest
             $db->select()->from('t')->where('x', 1),
             $db->insert('t')->values(['x' => 1]),
             $db->insert('t')->values(['x' => 1])->onConflict('x'),
+            $db->update('t', ['x' => 1])->where('id', 1),
+            $db->delete('t')->where('id', 1),
         ];
 
         foreach ($queries as $query) {
@@ -292,7 +381,20 @@ final class CompilerCacheTest
             $cache->compile(new QueryParameters(), '', $query);
         }
 
-        Assert::same($compiler->calls, 3);
+        Assert::same($compiler->calls, 5);
+    }
+
+    public function compilesAnUpdateSettingAnArrayEveryTime(): void
+    {
+        $compiler = new CountingSQLiteCompiler();
+        $cache = new CompilerCache($compiler);
+        $db = new Database('default', '', SQLiteDriver::create(new SQLiteDriverConfig()));
+        $update = $db->update('t', ['x' => [1, 2]])->where('id', 1);
+
+        $cache->compile(new QueryParameters(), '', $update);
+        $cache->compile(new QueryParameters(), '', $update);
+
+        Assert::same($compiler->calls, 2);
     }
 
     public function compilesAMultiRowInsertEveryTime(): void

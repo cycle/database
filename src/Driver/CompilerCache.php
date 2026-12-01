@@ -96,11 +96,90 @@ final class CompilerCache implements CompilerInterface
             }
         }
 
+        if ($fragment->getType() === self::UPDATE_QUERY) {
+            $tokens = $fragment->getTokens();
+
+            if ($this->isCacheableUpdate($tokens['values'])) {
+                $queryHash = $prefix . $this->hashUpdateQuery($params, $tokens);
+                if (isset($this->cache[$queryHash])) {
+                    return $this->cache[$queryHash];
+                }
+
+                return $this->cache[$queryHash] = $this->compiler->compile(
+                    new QueryParameters(),
+                    $prefix,
+                    $fragment,
+                );
+            }
+        }
+
+        if ($fragment->getType() === self::DELETE_QUERY) {
+            $queryHash = $prefix . $this->hashDeleteQuery($params, $fragment->getTokens());
+            if (isset($this->cache[$queryHash])) {
+                return $this->cache[$queryHash];
+            }
+
+            return $this->cache[$queryHash] = $this->compiler->compile(
+                new QueryParameters(),
+                $prefix,
+                $fragment,
+            );
+        }
+
         return $this->compiler->compile(
             $params,
             $prefix,
             $fragment,
         );
+    }
+
+    /**
+     * @psalm-return non-empty-string
+     */
+    protected function hashUpdateQuery(QueryParameters $params, array $tokens): string
+    {
+        $hash = 'up_' . $tokens['table'];
+        foreach ($tokens['values'] as $column => $value) {
+            $hash .= ',' . $column . '=';
+
+            // Other fragments never reach here: see isCacheableUpdate().
+            if ($value instanceof Expression || $value instanceof JsonExpression || $value instanceof Fragment) {
+                foreach ($value->getTokens()['parameters'] as $param) {
+                    $params->push($param);
+                }
+
+                // An expression and a json expression print the same text, yet only the first one is quoted.
+                $text = (string) $value;
+                $hash .= match (true) {
+                    $value instanceof Expression => 'E',
+                    $value instanceof JsonExpression => 'J',
+                    default => 'F',
+                } . \strlen($text) . ':' . $text;
+                continue;
+            }
+
+            $params->push($value instanceof ParameterInterface ? $value : new Parameter($value));
+            $hash .= '?';
+        }
+
+        if ($tokens['where'] !== []) {
+            $hash .= 'w' . $this->hashWhere($params, $tokens['where']);
+        }
+
+        return $hash;
+    }
+
+    /**
+     * @psalm-return non-empty-string
+     */
+    protected function hashDeleteQuery(QueryParameters $params, array $tokens): string
+    {
+        $hash = 'd_' . $tokens['table'];
+        if ($tokens['where'] !== []) {
+            $hash .= 'w' . $this->hashWhere($params, $tokens['where']);
+        }
+
+        return $hash;
     }
 
     /**
@@ -421,6 +500,28 @@ final class CompilerCache implements CompilerInterface
         $params->push($param);
 
         return '?';
+    }
+
+    /**
+     * Checked before hashing pushes any parameter: an uncached query compiles with the original ones.
+     * An array value compiles into a list and a nested query brings its own tokens; those stay uncached.
+     */
+    private function isCacheableUpdate(array $values): bool
+    {
+        foreach ($values as $value) {
+            if ($value instanceof FragmentInterface) {
+                if (!$value instanceof Expression && !$value instanceof Fragment && !$value instanceof JsonExpression) {
+                    return false;
+                }
+                continue;
+            }
+
+            if (\is_array($value) || ($value instanceof ParameterInterface && $value->isArray())) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function hashOrderBy(QueryParameters $params, array $tokens): string

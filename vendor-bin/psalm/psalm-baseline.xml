@@ -536,6 +536,7 @@
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
+      <code><![CDATA[$param]]></code>
       <code><![CDATA[$param->getValue()]]></code>
       <code><![CDATA[$tokens['columns']]]></code>
       <code><![CDATA[$tokens['columns']]]></code>
@@ -545,6 +546,9 @@
       <code><![CDATA[$tokens['table']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
+      <code><![CDATA[$tokens['values']]]></code>
+      <code><![CDATA[$tokens['where']]]></code>
+      <code><![CDATA[$tokens['where']]]></code>
       <code><![CDATA[$tokens['where']]]></code>
       <code><![CDATA[$union[1]->getTokens()]]></code>
     </MixedArgument>
@@ -623,6 +627,7 @@
     <MixedAssignment>
       <code><![CDATA[$child]]></code>
       <code><![CDATA[$column]]></code>
+      <code><![CDATA[$column]]></code>
       <code><![CDATA[$condition]]></code>
       <code><![CDATA[$except]]></code>
       <code><![CDATA[$fragmentParam]]></code>
@@ -638,10 +643,13 @@
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
+      <code><![CDATA[$param]]></code>
       <code><![CDATA[$return]]></code>
       <code><![CDATA[$simpleParams[]]]></code>
       <code><![CDATA[$table]]></code>
       <code><![CDATA[$union]]></code>
+      <code><![CDATA[$value]]></code>
+      <code><![CDATA[$value]]></code>
       <code><![CDATA[$value]]></code>
       <code><![CDATA[$value]]></code>
       <code><![CDATA[[$boolean, $context]]]></code>
@@ -676,6 +684,7 @@
     </MixedMethodCall>
     <MixedOperand>
       <code><![CDATA[$boolean]]></code>
+      <code><![CDATA[$column]]></code>
       <code><![CDATA[$context[0]]]></code>
       <code><![CDATA[$context[0]->getPrefix()]]></code>
       <code><![CDATA[$context[1]]]></code>
@@ -698,11 +707,15 @@
       <code><![CDATA[$tokens['distinct']['on']]]></code>
       <code><![CDATA[$tokens['forUpdate']]]></code>
       <code><![CDATA[$tokens['forUpdate']]]></code>
+      <code><![CDATA[$tokens['table']]]></code>
+      <code><![CDATA[$tokens['table']]]></code>
       <code><![CDATA[$union[0]]]></code>
       <code><![CDATA[$union[1]]]></code>
       <code><![CDATA[$union[1]->getPrefix()]]></code>
     </MixedOperand>
     <MixedReturnStatement>
+      <code><![CDATA[$this->cache[$queryHash]]]></code>
+      <code><![CDATA[$this->cache[$queryHash]]]></code>
       <code><![CDATA[$this->cache[$queryHash]]]></code>
       <code><![CDATA[$this->cache[$queryHash]]]></code>
       <code><![CDATA[$this->cache[$queryHash]]]></code>
@@ -732,11 +745,18 @@
       <code><![CDATA[$tokens['orderBy']]]></code>
       <code><![CDATA[$tokens['parameters']]]></code>
       <code><![CDATA[$tokens['table']]]></code>
+      <code><![CDATA[$tokens['table']]]></code>
+      <code><![CDATA[$tokens['table']]]></code>
       <code><![CDATA[$tokens['union']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
+      <code><![CDATA[$tokens['values']]]></code>
+      <code><![CDATA[$tokens['values']]]></code>
       <code><![CDATA[$tokens['where']]]></code>
+      <code><![CDATA[$tokens['where']]]></code>
+      <code><![CDATA[$tokens['where']]]></code>
+      <code><![CDATA[$value->getTokens()['parameters']]]></code>
       <code><![CDATA[$value->getTokens()['parameters']]]></code>
     </PossiblyUndefinedStringArrayOffset>
   </file>
