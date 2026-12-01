@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b6c871858863cbf486b7fe9087b44b87",
+    "content-hash": "c457a79a8952af8090fb889ceb71e594",
     "packages": [
         {
             "name": "psr/container",
@@ -2178,6 +2178,154 @@
             },
             "time": "2023-04-04T09:54:51+00:00",
             "published-time": "2023-04-04T09:55:35+00:00"
+        },
+        {
+            "name": "rasuvaeff/property-testing-core",
+            "version": "v1.6.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/rasuvaeff/property-testing-core.git",
+                "reference": "abc1ab5591489649abb3ff0614b290e4064a5116"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/rasuvaeff/property-testing-core/zipball/abc1ab5591489649abb3ff0614b290e4064a5116",
+                "reference": "abc1ab5591489649abb3ff0614b290e4064a5116",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-random": "*",
+                "ext-tokenizer": "*",
+                "php": "8.2 - 8.6"
+            },
+            "conflict": {
+                "rasuvaeff/property-testing": "*"
+            },
+            "require-dev": {
+                "ergebnis/composer-normalize": "^2.51",
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "infection/infection": "^0.35",
+                "maglnet/composer-require-checker": "^4.17",
+                "predis/predis": "^2.2 || ^3.0",
+                "rasuvaeff/rector-named-literals": "^1.0",
+                "rector/rector": "^2.4",
+                "roave/backward-compatibility-check": "^8.0",
+                "testo/bridge-infection": "^0.1.6",
+                "testo/testo": "^0.10.39 || ^1.0",
+                "vimeo/psalm": "^7.11"
+            },
+            "suggest": {
+                "ext-redis": "Required by RedisCorpus with PhpRedisCorpusClient — a regression corpus shared between CI and developers",
+                "predis/predis": "Required by RedisCorpus with PredisCorpusClient, when ext-redis is unavailable"
+            },
+            "type": "library",
+            "extra": {
+                "skills": {
+                    "source": "resources/skills"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Rasuvaeff\\PropertyTesting\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Victor Razuvaev",
+                    "email": "rasuvaeff@gmail.com"
+                }
+            ],
+            "description": "Framework-agnostic property-based testing engine: generators, shrinking, runner, regression corpus, events",
+            "homepage": "https://github.com/rasuvaeff/property-testing-core",
+            "keywords": [
+                "QuickCheck",
+                "fuzzing",
+                "generators",
+                "property-testing",
+                "shrinking",
+                "testing"
+            ],
+            "support": {
+                "issues": "https://github.com/rasuvaeff/property-testing-core/issues",
+                "source": "https://github.com/rasuvaeff/property-testing-core"
+            },
+            "time": "2026-11-27T19:23:58+00:00",
+            "published-time": "2026-11-27T19:24:09+00:00"
+        },
+        {
+            "name": "rasuvaeff/property-testing-testo",
+            "version": "v1.4.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/rasuvaeff/property-testing-testo.git",
+                "reference": "4bd5069866e9fb205d2131fdb8d6807b7a0916b3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/rasuvaeff/property-testing-testo/zipball/4bd5069866e9fb205d2131fdb8d6807b7a0916b3",
+                "reference": "4bd5069866e9fb205d2131fdb8d6807b7a0916b3",
+                "shasum": ""
+            },
+            "require": {
+                "php": "8.2 - 8.6",
+                "rasuvaeff/property-testing-core": "^1.6",
+                "testo/assert": "^0.1.15",
+                "testo/testo": "^0.10.39"
+            },
+            "require-dev": {
+                "ergebnis/composer-normalize": "^2.51",
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "infection/infection": "^0.35",
+                "internal/path": "^1.2",
+                "maglnet/composer-require-checker": "^4.17",
+                "predis/predis": "^2.2 || ^3.0",
+                "rasuvaeff/rector-named-literals": "^1.0",
+                "rector/rector": "^2.4",
+                "roave/backward-compatibility-check": "^8.0",
+                "testo/bridge-infection": "^0.1.6",
+                "vimeo/psalm": "^7.0"
+            },
+            "suggest": {
+                "ext-redis": "Required for PROPERTY_DB=redis://… — a regression corpus shared between CI and developers",
+                "predis/predis": "Required for PROPERTY_DB=redis://… when ext-redis is unavailable"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Rasuvaeff\\PropertyTesting\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Victor Razuvaev",
+                    "email": "rasuvaeff@gmail.com"
+                }
+            ],
+            "description": "Testo adapter for the property-testing engine: the #[Property] attribute, drop-in for rasuvaeff/property-testing",
+            "homepage": "https://github.com/rasuvaeff/property-testing-testo",
+            "keywords": [
+                "QuickCheck",
+                "fuzzing",
+                "property-testing",
+                "shrinking",
+                "testing",
+                "testo"
+            ],
+            "support": {
+                "issues": "https://github.com/rasuvaeff/property-testing-testo/issues",
+                "source": "https://github.com/rasuvaeff/property-testing-testo"
+            },
+            "time": "2026-11-27T19:13:40+00:00",
+            "published-time": "2026-11-27T19:13:50+00:00"
         },
         {
             "name": "roxblnfk/unpoly",
