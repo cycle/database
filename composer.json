@@ -60,6 +60,7 @@
         "ergebnis/composer-normalize": "^2.58",
         "llm/skills": "^1.20",
         "mockery/mockery": "^1.6",
+        "rasuvaeff/property-testing-testo": "^1.4",
         "roxblnfk/unpoly": "^1.8",
         "testo/bridge-mockery": "^0.1.2",
         "testo/testo": "^0.10.60"

@@ -9,11 +9,16 @@ use Cycle\Database\Config\PostgresDriverConfig;
 use Cycle\Database\Config\SQLiteDriverConfig;
 use Cycle\Database\Database;
 use Cycle\Database\Driver\CompilerCache;
+use Cycle\Database\Driver\CompilerInterface;
 use Cycle\Database\Driver\DriverInterface;
 use Cycle\Database\Driver\Postgres\PostgresCompiler;
 use Cycle\Database\Driver\Postgres\PostgresDriver;
+use Cycle\Database\Driver\SQLite\Injection\CompileJson;
+use Cycle\Database\Driver\SQLite\Injection\CompileJsonLength;
 use Cycle\Database\Driver\SQLite\SQLiteCompiler;
 use Cycle\Database\Driver\SQLite\SQLiteDriver;
+use Cycle\Database\Exception\CompilerException;
+use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Injection\Parameter;
@@ -23,6 +28,7 @@ use Cycle\Database\Query\QueryInterface;
 use Cycle\Database\Query\QueryParameters;
 use Testo\Assert;
 use Testo\Data\DataProvider;
+use Testo\Expect;
 use Testo\Test;
 
 /**
@@ -100,6 +106,200 @@ final class CompilerCacheTest
             static fn(\Closure $db): array => [
                 $db('')->insert('t')->values(['x' => 1])->onConflict(OnConflict::target('x')->doUpdate(['y' => new Fragment('?', 3), 'z' => 4])),
                 $db('')->insert('t')->values(['x' => 1])->onConflict(OnConflict::target('x')->doUpdate(['y' => new Fragment('?', 3), 'w' => 4])),
+            ],
+        ];
+        yield 'update of the same table under another prefix' => [
+            static fn(\Closure $db): array => [
+                $db('a_')->update('t', ['x' => 1])->where('id', 1),
+                $db('b_')->update('t', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'update of other columns' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1, 'y' => 2])->where('id', 1),
+                $db('')->update('t', ['x' => 1, 'z' => 2])->where('id', 1),
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'update of another table' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t1', ['x' => 1])->where('id', 1),
+                $db('')->update('t2', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'update with another condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+                $db('')->update('t', ['x' => 1])->where('uid', 1),
+                $db('')->update('t', ['x' => 1])->where('id', '>', 1),
+                $db('')->update('t', ['x' => 1])->where('id', 'IN', new Parameter([1, 2])),
+                $db('')->update('t', ['x' => 1])->where('id', 'IN', new Parameter([1, 2, 3])),
+                $db('')->update('t', ['x' => 1]),
+            ],
+        ];
+        yield 'update setting a fragment, an expression or a parameter of the same text' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => new Fragment('y + 1')])->where('id', 1),
+                $db('')->update('t', ['x' => new Expression('y + 1')])->where('id', 1),
+                $db('')->update('t', ['x' => 'y + 1'])->where('id', 1),
+                $db('')->update('t', ['x' => new Fragment('?', 'y + 1')])->where('id', 1),
+            ],
+        ];
+        yield 'update setting a json expression or an expression of the same text' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => new CompileJson('data->name')])->where('id', 1),
+                $db('')->update('t', ['x' => new Expression((new CompileJson('data->name'))->getTokens()['expression'])])->where('id', 1),
+            ],
+        ];
+        yield 'update setting a fragment with parameters followed by another column' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => new Fragment('x + ?', 2), 'y' => 3])->where('id', 4),
+                $db('')->update('t', ['x' => new Fragment('x + ?', 5), 'y' => 6])->where('id', 7),
+            ],
+        ];
+        yield 'update setting null' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+                $db('')->update('t', ['x' => null])->where('id', 1),
+            ],
+        ];
+        yield 'update setting an array or a nested query, which stay uncached' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => [1, 2]])->where('id', 1),
+                $db('')->update('t', ['x' => new Parameter([1, 2, 3])])->where('id', 1),
+                $db('')->update('t', ['x' => $db('a_')->select('y')->from('u')->limit(1)])->where('id', 1),
+                $db('')->update('t', ['x' => $db('b_')->select('y')->from('u')->limit(1)])->where('id', 1),
+                $db('')->update('t', ['x' => 1])->where('id', 1),
+            ],
+        ];
+        yield 'delete from the same table under another prefix' => [
+            static fn(\Closure $db): array => [
+                $db('a_')->delete('t')->where('id', 1),
+                $db('b_')->delete('t')->where('id', 1),
+            ],
+        ];
+        yield 'delete from another table or with another condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t1')->where('id', 1),
+                $db('')->delete('t2')->where('id', 1),
+                $db('')->delete('t2')->where('uid', 1),
+                $db('')->delete('t2')->where('id', 'IN', new Parameter([1, 2])),
+                $db('')->delete('t2'),
+            ],
+        ];
+        yield 'update of the same columns in another order' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1, 'y' => 2])->where('id', 3),
+                $db('')->update('t', ['y' => 1, 'x' => 2])->where('id', 3),
+            ],
+        ];
+        yield 'update of names that contain the separators of the hash' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['a' => 1, 'b' => 2]),
+                $db('')->update('t', ['a?,b' => 2]),
+                $db('')->update('t', ['a=?,b' => 2]),
+                $db('')->update('t,a=?', ['b' => 2]),
+            ],
+        ];
+        yield 'delete under a prefix that runs into the table name' => [
+            static fn(\Closure $db): array => [
+                $db('d_x')->delete('t'),
+                $db('')->delete('xd_t'),
+            ],
+        ];
+        yield 'update under a prefix that runs into the table name' => [
+            static fn(\Closure $db): array => [
+                $db('up_x')->update('t', ['a' => 1]),
+                $db('')->update('xup_t', ['a' => 1]),
+            ],
+        ];
+        yield 'delete with a json expression with parameters on the left of a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where(new CompileJsonLength('d->a', 3, '>'), '=', 1),
+                $db('')->delete('t')->where(new CompileJsonLength('d->a', 4, '>'), '=', 2),
+            ],
+        ];
+        yield 'delete and update with a subquery as the value of a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('x', 1), 's')),
+                $db('')->delete('t')->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('y', 2), 's')),
+                $db('')->delete('t')->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('y', 2), 'z')),
+                $db('')->update('t', ['a' => 1])->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('x', 3), 's')),
+            ],
+        ];
+        yield 'delete with fragments inside an IN list' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where('id', 'IN', new Parameter([new Fragment('1'), 2])),
+                $db('')->delete('t')->where('id', 'IN', new Parameter([new Fragment('5'), 2])),
+                $db('')->delete('t')->where('id', 'IN', new Parameter([2, new Fragment('5')])),
+                $db('')->delete('t')->where('id', 'IN', new Parameter([new Fragment('? + 1', 7), 2])),
+            ],
+        ];
+        yield 'select with a fragment or an expression of the same text in a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->select()->from('t')->where('a', '=', new Fragment('exp:b')),
+                $db('')->select()->from('t')->where('a', '=', new Expression('b')),
+            ],
+        ];
+        yield 'select with a json expression with parameters on the left of a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->select()->from('t')->where(new CompileJsonLength('d->a', 3, '>'), '=', 1),
+            ],
+        ];
+        yield 'delete with a nested query from another prefix' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where('id', 'IN', $db('a_')->select('id')->from('u')->where('x', 1)),
+                $db('')->delete('t')->where('id', 'IN', $db('b_')->select('id')->from('u')->where('x', 2)),
+            ],
+        ];
+        yield 'between with a null bound' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where('a', 'between', 1, 2),
+                $db('')->delete('t')->where('a', 'between', 1, null),
+                $db('')->select()->from('t')->where('a', 'between', 1, null),
+            ],
+        ];
+        yield 'parameter on the left of a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where(new Parameter(1), '=', 1),
+                $db('')->delete('t')->where(new Parameter(null), '=', 1),
+                $db('')->delete('t')->where(new Parameter([1, new Fragment('? + 1', 2)]), '=', 3),
+            ],
+        ];
+        yield 'nested select with a set operation and a limit' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where(
+                    'id',
+                    'IN',
+                    $db('')->select('id')->from('u')->where('x', 1)->union($db('')->select('id')->from('v')->where('y', 2))->limit(5),
+                ),
+                $db('')->select()->from('u')->where('x', 3)->union($db('')->select()->from('v')->where('y', 4))->orderBy('id')->limit(6),
+            ],
+        ];
+        yield 'subquery under another alias in a nested from or as a column' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1])->where('id', 'IN', $db('')->select('id')->from(new SubQuery($db('')->select()->from('u')->where('x', 1), 'a'))),
+                $db('')->update('t', ['x' => 1])->where('id', 'IN', $db('')->select('id')->from(new SubQuery($db('')->select()->from('u')->where('x', 1), 'b'))),
+                $db('')->select(['id', new SubQuery($db('')->select('x')->from('u')->where('y', 2), 'a')])->from('t'),
+                $db('')->select(['id', new SubQuery($db('')->select('x')->from('u')->where('y', 2), 'b')])->from('t'),
+            ],
+        ];
+        yield 'update setting an array or a nested query' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => [1, 2]])->where('id', 1),
+                $db('')->update('t', ['x' => [1, 2, 3]])->where('id', 1),
+                $db('')->update('t', ['x' => [1, new Fragment('? + 1', 2)]])->where('id', 3),
+                $db('')->update('t', ['x' => $db('a_')->select('y')->from('u')->where('z', 1)->limit(1)])->where('id', 2),
+                $db('')->update('t', ['x' => $db('b_')->select('y')->from('u')->where('z', 1)->limit(1)])->where('id', 2),
+            ],
+        ];
+        yield 'fragments of another class, with parameters and without a string form' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where(new PlainFragment('id = ?', 3)),
+                $db('')->delete('t')->where(new PlainFragment('uid = ?', 4)),
+                $db('')->delete('t')->where('a', new PlainFragment('='), 1),
+                $db('')->delete('t')->where('a', new PlainFragment('>'), 1),
+                $db('')->delete('t')->where('id', 'IN', new Parameter([new PlainFragment('? + 1', 7), 1])),
             ],
         ];
     }
@@ -285,6 +485,8 @@ final class CompilerCacheTest
             $db->select()->from('t')->where('x', 1),
             $db->insert('t')->values(['x' => 1]),
             $db->insert('t')->values(['x' => 1])->onConflict('x'),
+            $db->update('t', ['x' => 1])->where('id', 1),
+            $db->delete('t')->where('id', 1),
         ];
 
         foreach ($queries as $query) {
@@ -292,7 +494,36 @@ final class CompilerCacheTest
             $cache->compile(new QueryParameters(), '', $query);
         }
 
-        Assert::same($compiler->calls, 3);
+        Assert::same($compiler->calls, 5);
+    }
+
+    public function compilesAnUpdateSettingAnArrayOrANestedQueryOnce(): void
+    {
+        $compiler = new CountingSQLiteCompiler();
+        $cache = new CompilerCache($compiler);
+        $db = new Database('default', '', SQLiteDriver::create(new SQLiteDriverConfig()));
+        $queries = [
+            $db->update('t', ['x' => [1, 2]])->where('id', 1),
+            $db->update('t', ['x' => $db->select('y')->from('u')->limit(1)])->where('id', 1),
+        ];
+
+        foreach ($queries as $query) {
+            $cache->compile(new QueryParameters(), '', $query);
+            $cache->compile(new QueryParameters(), '', $query);
+        }
+
+        Assert::same($compiler->calls, 2);
+    }
+
+    public function refusesToCacheAQueryWithAFragmentItCannotHash(): void
+    {
+        $cache = new CompilerCache(new SQLiteCompiler());
+        $db = new Database('default', '', SQLiteDriver::create(new SQLiteDriverConfig()));
+        $delete = $db->delete('t')->where('id', 'IN', $db->insert('u')->values(['x' => 1]));
+
+        Expect::exception(CompilerException::class);
+
+        $cache->compile(new QueryParameters(), '', $delete);
     }
 
     public function compilesAMultiRowInsertEveryTime(): void
@@ -340,6 +571,31 @@ final class CompilerCacheTest
         foreach ($cachedQueries as $i => $query) {
             Assert::same(self::compile($query), self::compile($plainQueries[$i]));
         }
+    }
+}
+
+/**
+ * A fragment of a user's own class: no string form, the compiler reads only its tokens.
+ */
+final class PlainFragment implements FragmentInterface
+{
+    private array $parameters;
+
+    public function __construct(
+        private string $fragment,
+        mixed ...$parameters,
+    ) {
+        $this->parameters = \array_map(static fn(mixed $value): Parameter => new Parameter($value), $parameters);
+    }
+
+    public function getType(): int
+    {
+        return CompilerInterface::FRAGMENT;
+    }
+
+    public function getTokens(): array
+    {
+        return ['fragment' => $this->fragment, 'parameters' => $this->parameters];
     }
 }
 
