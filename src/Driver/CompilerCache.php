@@ -49,7 +49,7 @@ final class CompilerCache implements CompilerInterface
     public function compile(QueryParameters $params, string $prefix, FragmentInterface $fragment): string
     {
         if ($fragment->getType() === self::SELECT_QUERY) {
-            $queryHash = $prefix . $this->hashSelectQuery($params, $fragment->getTokens());
+            $queryHash = \strlen($prefix) . ':' . $prefix . $this->hashSelectQuery($params, $fragment->getTokens());
 
             if (isset($this->cache[$queryHash])) {
                 return $this->cache[$queryHash];
@@ -66,7 +66,7 @@ final class CompilerCache implements CompilerInterface
             $tokens = $fragment->getTokens();
 
             if (\count($tokens['values']) === 1) {
-                $queryHash = $prefix . $this->hashInsertQuery($params, $tokens);
+                $queryHash = \strlen($prefix) . ':' . $prefix . $this->hashInsertQuery($params, $tokens);
                 if (isset($this->cache[$queryHash])) {
                     return $this->cache[$queryHash];
                 }
@@ -83,7 +83,7 @@ final class CompilerCache implements CompilerInterface
             $tokens = $fragment->getTokens();
 
             if (\count($tokens['values']) === 1) {
-                $queryHash = $prefix . $this->hashUpsertQuery($params, $tokens);
+                $queryHash = \strlen($prefix) . ':' . $prefix . $this->hashUpsertQuery($params, $tokens);
                 if (isset($this->cache[$queryHash])) {
                     return $this->cache[$queryHash];
                 }
@@ -100,7 +100,7 @@ final class CompilerCache implements CompilerInterface
             $tokens = $fragment->getTokens();
 
             if ($this->isCacheableUpdate($tokens['values'])) {
-                $queryHash = $prefix . $this->hashUpdateQuery($params, $tokens);
+                $queryHash = \strlen($prefix) . ':' . $prefix . $this->hashUpdateQuery($params, $tokens);
                 if (isset($this->cache[$queryHash])) {
                     return $this->cache[$queryHash];
                 }
@@ -114,7 +114,7 @@ final class CompilerCache implements CompilerInterface
         }
 
         if ($fragment->getType() === self::DELETE_QUERY) {
-            $queryHash = $prefix . $this->hashDeleteQuery($params, $fragment->getTokens());
+            $queryHash = \strlen($prefix) . ':' . $prefix . $this->hashDeleteQuery($params, $fragment->getTokens());
             if (isset($this->cache[$queryHash])) {
                 return $this->cache[$queryHash];
             }
@@ -138,23 +138,13 @@ final class CompilerCache implements CompilerInterface
      */
     protected function hashUpdateQuery(QueryParameters $params, array $tokens): string
     {
-        $hash = 'up_' . $tokens['table'];
+        $hash = 'up_' . $this->hashName((string) $tokens['table']);
         foreach ($tokens['values'] as $column => $value) {
-            $hash .= ',' . $column . '=';
+            $hash .= $this->hashName((string) $column) . '=';
 
-            // Other fragments never reach here: see isCacheableUpdate().
-            if ($value instanceof Expression || $value instanceof JsonExpression || $value instanceof Fragment) {
-                foreach ($value->getTokens()['parameters'] as $param) {
-                    $params->push($param);
-                }
-
-                // An expression and a json expression print the same text, yet only the first one is quoted.
-                $text = (string) $value;
-                $hash .= match (true) {
-                    $value instanceof Expression => 'E',
-                    $value instanceof JsonExpression => 'J',
-                    default => 'F',
-                } . \strlen($text) . ':' . $text;
+            // isCacheableUpdate() lets only plain fragments through.
+            if ($value instanceof FragmentInterface) {
+                $hash .= $this->hashFragment($params, $value);
                 continue;
             }
 
@@ -174,7 +164,7 @@ final class CompilerCache implements CompilerInterface
      */
     protected function hashDeleteQuery(QueryParameters $params, array $tokens): string
     {
-        $hash = 'd_' . $tokens['table'];
+        $hash = 'd_' . $this->hashName((string) $tokens['table']);
         if ($tokens['where'] !== []) {
             $hash .= 'w' . $this->hashWhere($params, $tokens['where']);
         }
@@ -376,78 +366,57 @@ final class CompilerCache implements CompilerInterface
             }
 
             if ($context instanceof FragmentInterface) {
-                if (
-                    $context instanceof Expression ||
-                    $context instanceof Fragment ||
-                    $context instanceof JsonExpression
-                ) {
-                    foreach ($context->getTokens()['parameters'] as $param) {
-                        $params->push($param);
-                    }
-                }
-
-                $hash .= $context;
+                $hash .= $this->hashFragment($params, $context);
                 continue;
             }
 
-            if ($context[0] instanceof QueryInterface) {
-                $hash .= $context[0]->getPrefix() === null ? '' : 'p_' . $context[0]->getPrefix();
-                $hash .= $this->hashSelectQuery($params, $context[0]->getTokens());
-            } elseif ($context[0] instanceof ParameterInterface) {
-                $hash .= $this->hashParam($params, $context[0]);
-            } else {
-                if ($context[0] instanceof Expression || $context[0] instanceof Fragment) {
-                    foreach ($context[0]->getTokens()['parameters'] as $param) {
-                        $params->push($param);
-                    }
-                }
-
-                $hash .= $context[0];
-            }
-
-            // operator
-            if ($context[1] instanceof Expression || $context[1] instanceof Fragment) {
-                foreach ($context[1]->getTokens()['parameters'] as $param) {
-                    $params->push($param);
-                }
-            }
-
-            $hash .= $context[1];
-
-            if ($context[2] instanceof QueryInterface) {
-                $hash .= $context[2]->getPrefix() === null ? '' : 'p_' . $context[2]->getPrefix();
-                $hash .= $this->hashSelectQuery($params, $context[2]->getTokens());
-            } elseif ($context[2] instanceof ParameterInterface) {
-                $hash .= $this->hashParam($params, $context[2]);
-            } else {
-                if ($context[2] instanceof Expression || $context[2] instanceof Fragment) {
-                    foreach ($context[2]->getTokens()['parameters'] as $param) {
-                        $params->push($param);
-                    }
-                }
-
-                $hash .= $context[2];
-            }
-
+            // identifier, operator, value and the second value of BETWEEN
+            $hash .= $this->hashOperand($params, $context[0]);
+            $hash .= $this->hashOperand($params, $context[1]);
+            $hash .= $this->hashOperand($params, $context[2]);
             if (isset($context[3])) {
-                if ($context[3] instanceof QueryInterface) {
-                    $hash .= $context[3]->getPrefix() === null ? '' : 'p_' . $context[3]->getPrefix();
-                    $hash .= $this->hashSelectQuery($params, $context[3]->getTokens());
-                } elseif ($context[3] instanceof ParameterInterface) {
-                    $hash .= $this->hashParam($params, $context[3]);
-                } else {
-                    if ($context[3] instanceof Expression || $context[3] instanceof Fragment) {
-                        foreach ($context[3]->getTokens()['parameters'] as $param) {
-                            $params->push($param);
-                        }
-                    }
-
-                    $hash .= $context[3];
-                }
+                $hash .= $this->hashOperand($params, $context[3]);
             }
         }
 
         return $hash;
+    }
+
+    /**
+     * Hashes a fragment the way {@see Compiler} compiles it and pushes its parameters in the same order.
+     *
+     * An expression and a json expression print the same text, yet only the first one is quoted; a fragment's
+     * text may look like either. Hence the kind and the length in front of the text.
+     */
+    protected function hashFragment(QueryParameters $params, FragmentInterface $fragment): string
+    {
+        if ($fragment instanceof QueryInterface) {
+            $prefix = $fragment->getPrefix();
+
+            return ($prefix === null ? '' : 'p_' . $prefix) . $this->hashSelectQuery($params, $fragment->getTokens());
+        }
+
+        if ($fragment instanceof SubQuery) {
+            $tokens = $fragment->getTokens();
+
+            return 'sb_' . $this->hashName((string) $tokens['alias']) . $this->hashSelectQuery($params, $tokens);
+        }
+
+        if ($fragment instanceof Expression || $fragment instanceof JsonExpression || $fragment instanceof Fragment) {
+            foreach ($fragment->getTokens()['parameters'] as $param) {
+                $params->push($param);
+            }
+
+            $text = (string) $fragment;
+
+            return match (true) {
+                $fragment instanceof Expression => 'E',
+                $fragment instanceof JsonExpression => 'J',
+                default => 'F',
+            } . $this->hashName($text);
+        }
+
+        return $fragment instanceof \Stringable ? (string) $fragment : $fragment::class;
     }
 
     /**
@@ -469,6 +438,23 @@ final class CompilerCache implements CompilerInterface
         return $hash;
     }
 
+    private function hashOperand(QueryParameters $params, mixed $operand): string
+    {
+        return match (true) {
+            $operand instanceof ParameterInterface => $this->hashParam($params, $operand),
+            $operand instanceof FragmentInterface => $this->hashFragment($params, $operand),
+            default => (string) $operand,
+        };
+    }
+
+    /**
+     * A name that cannot run into the next part of the hash.
+     */
+    private function hashName(string $name): string
+    {
+        return \strlen($name) . ':' . $name;
+    }
+
     /**
      * @psalm-return non-empty-string
      */
@@ -479,14 +465,15 @@ final class CompilerCache implements CompilerInterface
         }
 
         if ($param->isArray()) {
+            // The compiler renders each fragment in its place and binds the plain values after all of them.
+            $hash = 'A' . \count($param->getValue()) . '(';
             $simpleParams = [];
             foreach ($param->getValue() as $value) {
                 if ($value instanceof FragmentInterface) {
-                    foreach ($value->getTokens()['parameters'] as $fragmentParam) {
-                        $params->push($fragmentParam);
-                    }
+                    $hash .= $this->hashFragment($params, $value) . ',';
                 } else {
                     $simpleParams[] = $value;
+                    $hash .= '?,';
                 }
             }
 
@@ -494,7 +481,7 @@ final class CompilerCache implements CompilerInterface
                 $params->push(new Parameter($simpleParams));
             }
 
-            return 'A' . \count($param->getValue());
+            return $hash . ')';
         }
 
         $params->push($param);

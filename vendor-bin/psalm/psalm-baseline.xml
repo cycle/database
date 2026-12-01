@@ -507,7 +507,6 @@
   <file src="src/Driver/CompilerCache.php">
     <InvalidOperand>
       <code><![CDATA[$child]]></code>
-      <code><![CDATA[$context]]></code>
       <code><![CDATA[$value]]></code>
     </InvalidOperand>
     <MissingOverrideAttribute>
@@ -515,23 +514,11 @@
       <code><![CDATA[public function quoteIdentifier(string $identifier): string]]></code>
     </MissingOverrideAttribute>
     <MixedArgument>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]->getTokens()]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]->getTokens()]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]->getTokens()]]></code>
       <code><![CDATA[$except[1]->getTokens()]]></code>
-      <code><![CDATA[$fragmentParam]]></code>
       <code><![CDATA[$intersect[1]->getTokens()]]></code>
       <code><![CDATA[$join['on']]]></code>
       <code><![CDATA[$join['outer']->getTokens()]]></code>
       <code><![CDATA[$join['type']]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
@@ -559,39 +546,9 @@
       <code><![CDATA[$boolean]]></code>
       <code><![CDATA[$context]]></code>
       <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]->getTokens()['parameters']]]></code>
       <code><![CDATA[$context[1]]]></code>
-      <code><![CDATA[$context[1]]]></code>
-      <code><![CDATA[$context[1]]]></code>
-      <code><![CDATA[$context[1]->getTokens()['parameters']]]></code>
       <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]->getTokens()['parameters']]]></code>
       <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]->getTokens()['parameters']]]></code>
       <code><![CDATA[$except[0]]]></code>
       <code><![CDATA[$except[1]]]></code>
       <code><![CDATA[$except[1]]]></code>
@@ -630,15 +587,9 @@
       <code><![CDATA[$column]]></code>
       <code><![CDATA[$condition]]></code>
       <code><![CDATA[$except]]></code>
-      <code><![CDATA[$fragmentParam]]></code>
       <code><![CDATA[$intersect]]></code>
       <code><![CDATA[$join]]></code>
       <code><![CDATA[$order]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
-      <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
       <code><![CDATA[$param]]></code>
@@ -663,19 +614,6 @@
       <code><![CDATA[getPrefix]]></code>
       <code><![CDATA[getPrefix]]></code>
       <code><![CDATA[getPrefix]]></code>
-      <code><![CDATA[getPrefix]]></code>
-      <code><![CDATA[getPrefix]]></code>
-      <code><![CDATA[getPrefix]]></code>
-      <code><![CDATA[getPrefix]]></code>
-      <code><![CDATA[getPrefix]]></code>
-      <code><![CDATA[getPrefix]]></code>
-      <code><![CDATA[getTokens]]></code>
-      <code><![CDATA[getTokens]]></code>
-      <code><![CDATA[getTokens]]></code>
-      <code><![CDATA[getTokens]]></code>
-      <code><![CDATA[getTokens]]></code>
-      <code><![CDATA[getTokens]]></code>
-      <code><![CDATA[getTokens]]></code>
       <code><![CDATA[getTokens]]></code>
       <code><![CDATA[getTokens]]></code>
       <code><![CDATA[getTokens]]></code>
@@ -684,14 +622,6 @@
     </MixedMethodCall>
     <MixedOperand>
       <code><![CDATA[$boolean]]></code>
-      <code><![CDATA[$column]]></code>
-      <code><![CDATA[$context[0]]]></code>
-      <code><![CDATA[$context[0]->getPrefix()]]></code>
-      <code><![CDATA[$context[1]]]></code>
-      <code><![CDATA[$context[2]]]></code>
-      <code><![CDATA[$context[2]->getPrefix()]]></code>
-      <code><![CDATA[$context[3]]]></code>
-      <code><![CDATA[$context[3]->getPrefix()]]></code>
       <code><![CDATA[$except[0]]]></code>
       <code><![CDATA[$except[1]]]></code>
       <code><![CDATA[$except[1]->getPrefix()]]></code>
@@ -707,8 +637,6 @@
       <code><![CDATA[$tokens['distinct']['on']]]></code>
       <code><![CDATA[$tokens['forUpdate']]]></code>
       <code><![CDATA[$tokens['forUpdate']]]></code>
-      <code><![CDATA[$tokens['table']]]></code>
-      <code><![CDATA[$tokens['table']]]></code>
       <code><![CDATA[$union[0]]]></code>
       <code><![CDATA[$union[1]]]></code>
       <code><![CDATA[$union[1]->getPrefix()]]></code>
@@ -728,8 +656,9 @@
     </PossiblyInvalidOperand>
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$column->getTokens()['parameters']]]></code>
-      <code><![CDATA[$context->getTokens()['parameters']]]></code>
+      <code><![CDATA[$fragment->getTokens()['parameters']]]></code>
       <code><![CDATA[$return->getTokens()['parameters']]]></code>
+      <code><![CDATA[$tokens['alias']]]></code>
       <code><![CDATA[$tokens['columns']]]></code>
       <code><![CDATA[$tokens['columns']]]></code>
       <code><![CDATA[$tokens['distinct']]]></code>
@@ -756,8 +685,6 @@
       <code><![CDATA[$tokens['where']]]></code>
       <code><![CDATA[$tokens['where']]]></code>
       <code><![CDATA[$tokens['where']]]></code>
-      <code><![CDATA[$value->getTokens()['parameters']]]></code>
-      <code><![CDATA[$value->getTokens()['parameters']]]></code>
     </PossiblyUndefinedStringArrayOffset>
   </file>
   <file src="src/Driver/Driver.php">

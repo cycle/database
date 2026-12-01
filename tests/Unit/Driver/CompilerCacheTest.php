@@ -13,6 +13,7 @@ use Cycle\Database\Driver\DriverInterface;
 use Cycle\Database\Driver\Postgres\PostgresCompiler;
 use Cycle\Database\Driver\Postgres\PostgresDriver;
 use Cycle\Database\Driver\SQLite\Injection\CompileJson;
+use Cycle\Database\Driver\SQLite\Injection\CompileJsonLength;
 use Cycle\Database\Driver\SQLite\SQLiteCompiler;
 use Cycle\Database\Driver\SQLite\SQLiteDriver;
 use Cycle\Database\Injection\Expression;
@@ -181,6 +182,64 @@ final class CompilerCacheTest
                 $db('')->delete('t2')->where('uid', 1),
                 $db('')->delete('t2')->where('id', 'IN', new Parameter([1, 2])),
                 $db('')->delete('t2'),
+            ],
+        ];
+        yield 'update of the same columns in another order' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['x' => 1, 'y' => 2])->where('id', 3),
+                $db('')->update('t', ['y' => 1, 'x' => 2])->where('id', 3),
+            ],
+        ];
+        yield 'update of names that contain the separators of the hash' => [
+            static fn(\Closure $db): array => [
+                $db('')->update('t', ['a' => 1, 'b' => 2]),
+                $db('')->update('t', ['a=?,b' => 2]),
+                $db('')->update('t,a=?', ['b' => 2]),
+            ],
+        ];
+        yield 'delete under a prefix that runs into the table name' => [
+            static fn(\Closure $db): array => [
+                $db('d_x')->delete('t'),
+                $db('')->delete('xd_t'),
+            ],
+        ];
+        yield 'update under a prefix that runs into the table name' => [
+            static fn(\Closure $db): array => [
+                $db('up_x')->update('t', ['a' => 1]),
+                $db('')->update('xup_t', ['a' => 1]),
+            ],
+        ];
+        yield 'delete with a json expression with parameters on the left of a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where(new CompileJsonLength('d->a', 3, '>'), '=', 1),
+                $db('')->delete('t')->where(new CompileJsonLength('d->a', 4, '>'), '=', 2),
+            ],
+        ];
+        yield 'delete and update with a subquery as the value of a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('x', 1), 's')),
+                $db('')->delete('t')->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('y', 2), 's')),
+                $db('')->delete('t')->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('y', 2), 'z')),
+                $db('')->update('t', ['a' => 1])->where('id', 'IN', new SubQuery($db('')->select('id')->from('u')->where('x', 3), 's')),
+            ],
+        ];
+        yield 'delete with fragments inside an IN list' => [
+            static fn(\Closure $db): array => [
+                $db('')->delete('t')->where('id', 'IN', new Parameter([new Fragment('1'), 2])),
+                $db('')->delete('t')->where('id', 'IN', new Parameter([new Fragment('5'), 2])),
+                $db('')->delete('t')->where('id', 'IN', new Parameter([2, new Fragment('5')])),
+                $db('')->delete('t')->where('id', 'IN', new Parameter([new Fragment('? + 1', 7), 2])),
+            ],
+        ];
+        yield 'select with a fragment or an expression of the same text in a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->select()->from('t')->where('a', '=', new Fragment('exp:b')),
+                $db('')->select()->from('t')->where('a', '=', new Expression('b')),
+            ],
+        ];
+        yield 'select with a json expression with parameters on the left of a condition' => [
+            static fn(\Closure $db): array => [
+                $db('')->select()->from('t')->where(new CompileJsonLength('d->a', 3, '>'), '=', 1),
             ],
         ];
         yield 'delete with a nested query from another prefix' => [
