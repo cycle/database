@@ -178,33 +178,18 @@ class SQLiteColumn extends AbstractColumn
         }
 
         if ($column->type === 'enum') {
-            //Quoted column name
-            $quoted = $schema['identifier'];
+            /** @var non-empty-string|list<string> $definition */
+            $definition = $schema['table'];
+            /** @var non-empty-string $name */
+            $name = $schema['name'];
+            /** @var non-empty-string $identifier */
+            $identifier = $schema['identifier'];
 
-            foreach ($schema['table'] as $columnSchema) {
-                //Looking for enum values in column definition code
-                if (
-                    \preg_match(
-                        "/{$quoted} +enum.*?CHECK *\\({$quoted} in \\((.*?)\\)\\)/i",
-                        \trim($columnSchema),
-                        $matches,
-                    )
-                ) {
-                    $enumValues = \explode(',', $matches[1]);
-                    foreach ($enumValues as &$value) {
-                        //Trimming values
-                        if (\preg_match("/^'?(.*?)'?$/", \trim($value), $matches)) {
-                            //In database: 'value'
-                            $value = $matches[1];
-                        }
-
-                        unset($value);
-                    }
-                    unset($value);
-
-                    $column->enumValues = $enumValues;
-                }
-            }
+            $column->enumValues = self::parseEnumValues(
+                \is_array($definition) ? \implode("\n", $definition) : $definition,
+                $name,
+                $identifier,
+            );
         }
 
         return $column;
@@ -259,5 +244,33 @@ class SQLiteColumn extends AbstractColumn
     protected function quoteEnum(DriverInterface $driver): string
     {
         return '';
+    }
+
+    /**
+     * Reads the values of the `CHECK (<column> IN (...))` constraint of an enum column from
+     * `sqlite_master.sql`.
+     *
+     * SQLite keeps that text as it was written, and SQLite builds such as DoltLite store their own
+     * canonical form instead, so the parser does not rely on line breaks or spacing: the whole
+     * definition is searched, and the values are read as SQL string literals.
+     *
+     * @return list<string>
+     */
+    private static function parseEnumValues(string $definition, string $name, string $identifier): array
+    {
+        $column = \sprintf('(?:%s|%s)', \preg_quote($identifier, '/'), \preg_quote($name, '/'));
+        // Each `''` can only be read one way here; with an ambiguous literal or an optional comma
+        // PCRE backtracks exponentially and hits its limit on longer lists.
+        $literal = "'[^']*(?:''[^']*)*'";
+
+        $pattern = "/{$column}\\s+enum\\b.*?CHECK\\s*\\(\\s*{$column}\\s*IN\\s*\\("
+            . "\\s*({$literal}(?:\\s*,\\s*{$literal})*)?\\s*\\)\\s*\\)/is";
+        if (!\preg_match($pattern, $definition, $matches) || !isset($matches[1])) {
+            return [];
+        }
+
+        \preg_match_all("/'([^']*(?:''[^']*)*)'/", $matches[1], $values);
+
+        return \array_map(static fn(string $value): string => \str_replace("''", "'", $value), $values[1]);
     }
 }

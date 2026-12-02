@@ -33,21 +33,11 @@ class SQLiteTable extends AbstractTable
     #[\Override]
     protected function fetchColumns(): array
     {
-        /**
-         * Parsing column definitions.
-         */
+        // PRAGMA TABLE_INFO does not report CHECK constraints, so the enum values are parsed from the table SQL.
         $definition = $this->driver->query(
             "SELECT sql FROM sqlite_master WHERE type = 'table' and name = ?",
             [$this->getFullName()],
         )->fetchColumn();
-
-        /*
-         * There is not really many ways to get extra information about column
-         * in SQLite, let's parse table schema. As mention, Cycle SQLite
-         * schema reader will support fully only tables created by Cycle as we
-         * expecting every column definition be on new line.
-         */
-        $definition = \explode("\n", $definition);
 
         $result = [];
         foreach ($this->columnSchemas(['table' => $definition]) as $schema) {
