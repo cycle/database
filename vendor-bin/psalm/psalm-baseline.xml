@@ -2822,14 +2822,11 @@
       <code><![CDATA[public function sqlStatement(DriverInterface $driver): string]]></code>
     </MissingOverrideAttribute>
     <MixedArgument>
-      <code><![CDATA[$columnSchema]]></code>
       <code><![CDATA[$schema['name']]]></code>
       <code><![CDATA[$schema['type']]]></code>
       <code><![CDATA[$schema['type']]]></code>
     </MixedArgument>
     <MixedAssignment>
-      <code><![CDATA[$columnSchema]]></code>
-      <code><![CDATA[$quoted]]></code>
       <code><![CDATA[$quoted]]></code>
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
@@ -2937,7 +2934,6 @@
       <code><![CDATA[SQLiteTable]]></code>
     </ClassMustBeFinal>
     <MixedArgument>
-      <code><![CDATA[$definition]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema + [
