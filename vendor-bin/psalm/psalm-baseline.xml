@@ -1310,20 +1310,11 @@
     <MissingOverrideAttribute>
       <code><![CDATA[protected function compile(string $statement): string]]></code>
     </MissingOverrideAttribute>
-    <RiskyTruthyFalsyComparison>
-      <code><![CDATA[empty($attribute)]]></code>
-    </RiskyTruthyFalsyComparison>
   </file>
   <file src="src/Driver/Postgres/Injection/CompileJsonContainsKey.php">
     <MissingOverrideAttribute>
       <code><![CDATA[protected function compile(string $statement): string]]></code>
     </MissingOverrideAttribute>
-    <PossiblyInvalidOperand>
-      <code><![CDATA[$attribute]]></code>
-    </PossiblyInvalidOperand>
-    <RiskyTruthyFalsyComparison>
-      <code><![CDATA[!\filter_var($attribute, FILTER_VALIDATE_INT)]]></code>
-    </RiskyTruthyFalsyComparison>
   </file>
   <file src="src/Driver/Postgres/Injection/CompileJsonDoesntContain.php">
     <ClassMustBeFinal>
@@ -1357,9 +1348,6 @@
     <MissingOverrideAttribute>
       <code><![CDATA[protected function getPath(string $statement, string $quote = "'"): string]]></code>
     </MissingOverrideAttribute>
-    <RiskyTruthyFalsyComparison>
-      <code><![CDATA[\filter_var($attribute, FILTER_VALIDATE_INT)]]></code>
-    </RiskyTruthyFalsyComparison>
   </file>
   <file src="src/Driver/Postgres/PostgresCompiler.php">
     <ArgumentTypeCoercion>
