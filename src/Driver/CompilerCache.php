@@ -108,14 +108,6 @@ final class CompilerCache implements CompilerInterface
      */
     protected function hashInsertQuery(QueryParameters $params, array $tokens): string
     {
-        foreach ((array) ($tokens['return'] ?? []) as $return) {
-            if ($return instanceof FragmentInterface) {
-                foreach ($return->getTokens()['parameters'] as $param) {
-                    $params->push($param);
-                }
-            }
-        }
-
         $hash = \sprintf(
             'i_%s%s_r%s',
             $tokens['table'],
@@ -162,6 +154,19 @@ final class CompilerCache implements CompilerInterface
             $hash .= 'P?';
         }
 
+        // RETURNING follows both VALUES and any ON CONFLICT parameters.
+        if (($tokens['onConflict'] ?? null) instanceof OnConflict) {
+            $hash .= $this->hashOnConflict($params, $tokens['onConflict']);
+        }
+
+        foreach ((array) ($tokens['return'] ?? []) as $return) {
+            if ($return instanceof FragmentInterface) {
+                foreach ($return->getTokens()['parameters'] as $param) {
+                    $params->push($param);
+                }
+            }
+        }
+
         return $hash;
     }
 
@@ -170,23 +175,7 @@ final class CompilerCache implements CompilerInterface
      */
     protected function hashUpsertQuery(QueryParameters $params, array $tokens): string
     {
-        $hash = 'u_' . $this->hashInsertQuery($params, $tokens);
-
-        $onConflict = $tokens['onConflict'] ?? null;
-        if (!$onConflict instanceof OnConflict) {
-            return $hash;
-        }
-
-        // The index-inference predicate is rendered between the conflict target and
-        // DO UPDATE, so its parameters must be pushed before the update parameters.
-        // Reuse the regular where-hasher to keep that order identical to Compiler::where().
-        if ($onConflict instanceof OnConflictWithPredicate && ($predicate = $onConflict->getIndexPredicate()) !== []) {
-            $hash .= '_w' . $this->hashWhere($params, $predicate);
-        }
-
-        // Driver-specific subclasses extend getCacheKey() to append their own fields
-        // and push any embedded fragment parameters via $params.
-        return $hash . '_oc' . $onConflict->getCacheKey($params);
+        return 'u_' . $this->hashInsertQuery($params, $tokens);
     }
 
     /**
@@ -388,6 +377,21 @@ final class CompilerCache implements CompilerInterface
         }
 
         return $hash;
+    }
+
+    private function hashOnConflict(QueryParameters $params, OnConflict $onConflict): string
+    {
+        $hash = '';
+        // The index-inference predicate is rendered between the conflict target and
+        // DO UPDATE, so its parameters must be pushed before the update parameters.
+        // Reuse the regular where-hasher to keep that order identical to Compiler::where().
+        if ($onConflict instanceof OnConflictWithPredicate && ($predicate = $onConflict->getIndexPredicate()) !== []) {
+            $hash .= '_w' . $this->hashWhere($params, $predicate);
+        }
+
+        // Driver-specific subclasses extend getCacheKey() to append their own fields
+        // and push any embedded fragment parameters via $params.
+        return $hash . '_oc' . $onConflict->getCacheKey($params);
     }
 
     /**
