@@ -52,7 +52,7 @@ final class ReadonlyHandler implements HandlerInterface, BulkSchemaProviderInter
 
     public function getTableNames(string $prefix = ''): array
     {
-        return $this->parent->getTableNames();
+        return $this->parent->getTableNames($prefix);
     }
 
     /**
