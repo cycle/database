@@ -77,11 +77,10 @@ final class Quoter
         $identifier = \sprintf(
             '%s%s%s',
             $this->left,
-            \str_replace(
-                [$this->left, $this->right],
-                [$this->left . $this->left, $this->right . $this->right],
-                $identifier,
-            ),
+            \strtr($identifier, [
+                $this->left => $this->left . $this->left,
+                $this->right => $this->right . $this->right,
+            ]),
             $this->right,
         );
 
