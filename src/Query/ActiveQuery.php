@@ -56,7 +56,7 @@ abstract class ActiveQuery implements QueryInterface, \Stringable
 
         return $this->driver->getQueryCompiler()->compile(
             $parameters ?? new QueryParameters(),
-            $this->prefix,
+            $this->prefix ?? '',
             $this,
         );
     }
