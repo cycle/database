@@ -23,6 +23,16 @@ use Testo\Test;
 #[Test]
 final class QueryStateTest
 {
+    public function compilesWithoutAPrefixAndInheritsOneWhenNested(): void
+    {
+        $driver = SQLiteDriver::create(new SQLiteDriverConfig(queryCache: false));
+        $ids = (new SelectQuery())->from('users')->columns(['id'])->withDriver($driver);
+        $query = (new SelectQuery())->from('entries')->where('user_id', 'in', $ids)->withDriver($driver, 'app_');
+
+        Assert::same($ids->sqlStatement(), "SELECT \"id\"\nFROM \"users\"");
+        Assert::string($query->sqlStatement())->contains('FROM "app_users"');
+    }
+
     public function takesTheInitialColumnsOfASelect(): void
     {
         $query = $this->sqlite(new SelectQuery(['t'], ['a', 'b']));
