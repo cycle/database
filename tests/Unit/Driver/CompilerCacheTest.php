@@ -48,6 +48,19 @@ final class CompilerCacheTest
 
     public function sqliteSequences(): iterable
     {
+        yield 'insert with parameters in returning' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])->returning(new Fragment('? AS y', 5)),
+                $db('')->insert('t')->values(['x' => 2])->returning(new Fragment('? AS y', 6)),
+            ],
+        ];
+        yield 'upsert with parameters in the update and returning' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(OnConflict::target('x')->doUpdate(['y' => 3]))
+                    ->returning(new Fragment('? AS z', 5)),
+            ],
+        ];
         yield 'insert into the same table under another prefix' => [
             static fn(\Closure $db): array => [
                 $db('a_')->insert('t')->values(['x' => 1]),
