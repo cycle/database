@@ -234,6 +234,8 @@ final class QuoterTest
 
     public function testEscapesQuotesInsideAnIdentifier(): void
     {
+        Assert::same($this->makeQuoter()->identifier('a"b.c'), '"a""b"."c"');
+        Assert::same($this->makeQuoter('', '``')->identifier('a`b.c'), '`a``b`.`c`');
         Assert::same($this->makeQuoter('', '[]')->identifier('a[b]c.d'), '[a[[b]]c].[d]');
     }
 
