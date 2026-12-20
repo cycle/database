@@ -1844,12 +1844,9 @@
       <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
       <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
       <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-      <code><![CDATA[$this->sequences[$column]]]></code>
-      <code><![CDATA[$this->sequences[$name]]]></code>
     </MixedArrayOffset>
     <MixedAssignment>
       <code><![CDATA[$checkConstraints]]></code>
-      <code><![CDATA[$column]]></code>
       <code><![CDATA[$constraint]]></code>
       <code><![CDATA[$enumValues]]></code>
       <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
@@ -1870,7 +1867,6 @@
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schemas]]></code>
       <code><![CDATA[$this->indexRows]]></code>
-      <code><![CDATA[$this->primarySequence]]></code>
     </MixedAssignment>
     <MixedOperand>
       <code><![CDATA[$row['nspname']]]></code>

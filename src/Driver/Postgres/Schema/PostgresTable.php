@@ -26,11 +26,6 @@ use Cycle\Database\Schema\AbstractTable;
 class PostgresTable extends AbstractTable
 {
     /**
-     * Found table sequences.
-     */
-    private array $sequences = [];
-
-    /**
      * Memoized result of the index introspection query, shared between {@see fetchIndexes()}
      * and {@see fetchPrimaryKeys()}.
      */
@@ -143,19 +138,20 @@ class PostgresTable extends AbstractTable
             $enumValues = $this->fetchEnumValues($schemas);
         }
 
+        $this->primarySequence = null;
         $result = [];
         foreach ($schemas as $schema) {
             $name = $schema['column_name'];
             if (
-                \is_string($schema['column_default'])
+                $primaryKeys === [$name]
+                && \is_string($schema['column_default'])
                 && \preg_match(
                     '/^nextval\([\'"]([a-z0-9_"]+)[\'"](?:::regclass)?\)$/i',
                     $schema['column_default'],
                     $matches,
                 )
             ) {
-                //Column is sequential
-                $this->sequences[$name] = $matches[1];
+                $this->primarySequence = $matches[1];
             }
 
             $schema['is_primary'] = \in_array($schema['column_name'], $primaryKeys, true);
@@ -250,15 +246,6 @@ class PostgresTable extends AbstractTable
 
             //To simplify definitions
             $index = PostgresIndex::createInstance($tableSchema . '.' . $tableName, $schema);
-
-            if (\is_array($this->primarySequence) && \count($index->getColumns()) === 1) {
-                $column = $index->getColumns()[0];
-
-                if (isset($this->sequences[$column])) {
-                    //We found our primary sequence
-                    $this->primarySequence = $this->sequences[$column];
-                }
-            }
 
             return $index->getColumns();
         }
