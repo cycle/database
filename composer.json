@@ -1,38 +1,37 @@
 {
     "name": "cycle/database",
-    "description": "DBAL, schema introspection, migration and pagination",
-    "license": "MIT",
     "type": "library",
+    "description": "DBAL, schema introspection, migration and pagination",
     "keywords": [
-        "dbal",
+        "cycle-orm",
         "database",
+        "dbal",
+        "query-builder",
         "mysql",
-        "mssql",
-        "sqlite",
         "postgresql",
-        "orm",
-        "sql",
-        "query-builder"
-    ],
-    "authors": [
-        {
-            "name": "Anton Titov (wolfy-j)",
-            "email": "wolfy-j@spiralscout.com"
-        },
-        {
-            "name": "Aleksei Gagarin (roxblnfk)",
-            "email": "alexey.gagarin@spiralscout.com"
-        },
-        {
-            "name": "Maksim Smakouz (msmakouz)",
-            "email": "maksim.smakouz@spiralscout.com"
-        },
-        {
-            "name": "Pavel Butchnev (butschster)",
-            "email": "pavel.buchnev@spiralscout.com"
-        }
+        "sqlite",
+        "sqlserver"
     ],
     "homepage": "https://cycle-orm.dev",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Anton Titov",
+            "homepage": "https://github.com/wolfy-j"
+        },
+        {
+            "name": "Aleksei Gagarin",
+            "homepage": "https://github.com/roxblnfk"
+        },
+        {
+            "name": "Maksim Smakouz",
+            "homepage": "https://github.com/msmakouz"
+        },
+        {
+            "name": "Pavel Butchnev",
+            "homepage": "https://github.com/butschster"
+        }
+    ],
     "support": {
         "issues": "https://github.com/cycle/database/issues",
         "chat": "https://discord.gg/spiralphp",
