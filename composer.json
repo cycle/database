@@ -57,7 +57,6 @@
         "bamarni/composer-bin-plugin": "^1.9",
         "buggregator/trap": "^1.20",
         "cycle/testing": "^0.1.2",
-        "ergebnis/composer-normalize": "^2.58",
         "internal/dload": "^1.19",
         "llm/skills": "^1.20",
         "mockery/mockery": "^1.6",
@@ -87,7 +86,6 @@
     "config": {
         "allow-plugins": {
             "bamarni/composer-bin-plugin": true,
-            "ergebnis/composer-normalize": true,
             "llm/skills": true
         },
         "process-timeout": 0,
