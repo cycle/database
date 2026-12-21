@@ -20,6 +20,15 @@ use Cycle\Database\Injection\Parameter;
 trait TokenTrait
 {
     /**
+     * Operators the array syntax accepts as keys. A request value can reach that syntax as an
+     * array, so its keys must not carry SQL: the symbol class leaves out quotes, parentheses,
+     * whitespace, `-`, `/`, `#` and `?`. Other operators go through where($column, $operator, $value).
+     */
+    private const ARRAY_OPERATOR_PATTERN = '/^(?:[<>=!~@&|^*]+'
+        . '|(?:NOT +)?(?:I?LIKE|IN|BETWEEN|REGEXP|RLIKE|GLOB|MATCH|SIMILAR +TO)'
+        . '|IS(?: +NOT)?(?: +DISTINCT +FROM)?)\z/';
+
+    /**
      * Convert various amount of where function arguments into valid where token.
      *
      * @param array $params Set of parameters collected from where functions.
@@ -236,6 +245,13 @@ trait TokenTrait
             }
 
             $operation = \strtoupper($operation);
+            if (\preg_match(self::ARRAY_OPERATOR_PATTERN, $operation) !== 1) {
+                throw new BuilderException(\sprintf(
+                    'Unsupported operator `%s` in the array syntax, use where($column, $operator, $value) instead',
+                    $operation,
+                ));
+            }
+
             if ($operation !== 'BETWEEN' && $operation !== 'NOT BETWEEN') {
                 // AND|OR [name] [OPERATION] [nestedValue]
                 if (\is_array($value) && \in_array($operation, ['IN', 'NOT IN'], true)) {
