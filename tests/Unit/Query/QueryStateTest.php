@@ -17,12 +17,25 @@ use Cycle\Database\Query\DeleteQuery;
 use Cycle\Database\Query\SelectQuery;
 use Cycle\Database\Query\UpdateQuery;
 use Testo\Assert;
+use Testo\Data\DataSet;
 use Testo\Expect;
 use Testo\Test;
 
 #[Test]
 final class QueryStateTest
 {
+    #[DataSet([false], 'without query cache')]
+    #[DataSet([true], 'with query cache')]
+    public function compilesWithoutAPrefixAndInheritsOneWhenNested(bool $queryCache): void
+    {
+        $driver = SQLiteDriver::create(new SQLiteDriverConfig(queryCache: $queryCache));
+        $ids = (new SelectQuery())->from('users')->columns(['id'])->withDriver($driver);
+        $query = (new SelectQuery())->from('entries')->where('user_id', 'in', $ids)->withDriver($driver, 'app_');
+
+        Assert::same($ids->sqlStatement(), "SELECT \"id\"\nFROM \"users\"");
+        Assert::string($query->sqlStatement())->contains('FROM "app_users"');
+    }
+
     public function takesTheInitialColumnsOfASelect(): void
     {
         $query = $this->sqlite(new SelectQuery(['t'], ['a', 'b']));

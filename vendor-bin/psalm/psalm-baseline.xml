@@ -3177,9 +3177,6 @@
       <code><![CDATA[public function getPrefix(): ?string]]></code>
       <code><![CDATA[public function withDriver(DriverInterface $driver, ?string $prefix = null): QueryInterface]]></code>
     </MissingOverrideAttribute>
-    <PossiblyNullArgument>
-      <code><![CDATA[$this->prefix]]></code>
-    </PossiblyNullArgument>
   </file>
   <file src="src/Query/DeleteQuery.php">
     <MissingOverrideAttribute>
