@@ -526,6 +526,7 @@ class MySQLColumn extends AbstractColumn
      * Read the values of an enum or set column type, e.g. `enum('a,b','c)d','it''s')`.
      *
      * Values are single-quoted with a quote doubled inside, and may contain commas and parentheses.
+     * The type name around them holds no quotes, so the whole type is matched.
      *
      * @return list<string>
      */
@@ -540,14 +541,8 @@ class MySQLColumn extends AbstractColumn
     // #[TestInline(["enum('a\\\\b','x\\ny')"], ['a\\b', "x\ny"])]
     private static function parseEnumValues(string $type): array
     {
-        $start = \strpos($type, '(');
-        $end = \strrpos($type, ')');
-        if ($start === false || $end === false || $end < $start) {
-            return [];
-        }
-
         // Same literal as the SQLite driver: each doubled quote can only be read one way, so PCRE does not backtrack.
-        \preg_match_all("/'([^']*(?:''[^']*)*)'/", \substr($type, $start + 1, $end - $start - 1), $matches);
+        \preg_match_all("/'([^']*(?:''[^']*)*)'/", $type, $matches);
 
         return \array_map(static fn(string $value): string => \str_replace("''", "'", $value), $matches[1]);
     }
