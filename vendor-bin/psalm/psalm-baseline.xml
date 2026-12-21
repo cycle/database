@@ -957,9 +957,6 @@
     <ClassMustBeFinal>
       <code><![CDATA[MySQLDriver]]></code>
     </ClassMustBeFinal>
-    <InvalidArgument>
-      <code><![CDATA[$config]]></code>
-    </InvalidArgument>
     <MissingOverrideAttribute>
       <code><![CDATA[protected function mapException(\Throwable $exception, string $query): StatementException]]></code>
       <code><![CDATA[public function getTransactionLevel(): int]]></code>
@@ -1382,9 +1379,6 @@
     <DocblockTypeContradiction>
       <code><![CDATA[$opts->chunkSize < 1]]></code>
     </DocblockTypeContradiction>
-    <InvalidArgument>
-      <code><![CDATA[$config]]></code>
-    </InvalidArgument>
     <InvalidPropertyAssignmentValue>
       <code><![CDATA[[]]]></code>
       <code><![CDATA[[]]]></code>
@@ -2159,9 +2153,6 @@
     <ClassMustBeFinal>
       <code><![CDATA[SQLServerDriver]]></code>
     </ClassMustBeFinal>
-    <InvalidArgument>
-      <code><![CDATA[$config]]></code>
-    </InvalidArgument>
     <MissingOverrideAttribute>
       <code><![CDATA[protected function bindParameters(]]></code>
       <code><![CDATA[protected function createPDO(): \PDO|PDOInterface]]></code>
@@ -2677,9 +2668,6 @@
     <ClassMustBeFinal>
       <code><![CDATA[SQLiteDriver]]></code>
     </ClassMustBeFinal>
-    <InvalidArgument>
-      <code><![CDATA[$config]]></code>
-    </InvalidArgument>
     <MissingOverrideAttribute>
       <code><![CDATA[protected function mapException(\Throwable $exception, string $query): StatementException]]></code>
       <code><![CDATA[protected function setIsolationLevel(string $level): void]]></code>

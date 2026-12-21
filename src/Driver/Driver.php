@@ -48,12 +48,15 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
     protected HandlerInterface $schemaHandler;
     protected BuilderInterface $queryBuilder;
 
-    /** @var \PDOStatement[]|PDOStatementInterface[] */
+    /** @var array<\PDOStatement<*>|PDOStatementInterface> */
     protected array $queryCache = [];
 
     private ?string $name = null;
     private bool $useCache = true;
 
+    /**
+     * @param DriverConfig<*> $config
+     */
     protected function __construct(
         protected DriverConfig $config,
         HandlerInterface $schemaHandler,
@@ -545,6 +548,7 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
 
     /**
      * @psalm-param non-empty-string $query
+     * @return \PDOStatement<*>|PDOStatementInterface
      */
     protected function prepare(string $query): \PDOStatement|PDOStatementInterface
     {
@@ -562,6 +566,9 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
 
     /**
      * Bind parameters into statement.
+     *
+     * @param \PDOStatement<*>|PDOStatementInterface $statement
+     * @return \PDOStatement<*>|PDOStatementInterface
      */
     protected function bindParameters(
         \PDOStatement|PDOStatementInterface $statement,
@@ -721,7 +728,7 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
      * Creating a context for logging
      *
      * @param float $queryStart Query start time
-     * @param \PDOStatement|PDOStatementInterface|null $statement Statement object
+     * @param \PDOStatement<*>|PDOStatementInterface|null $statement Statement object
      * @param iterable $parameters Query parameters
      *
      */

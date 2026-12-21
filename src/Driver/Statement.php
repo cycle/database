@@ -22,6 +22,9 @@ use PDOStatement;
  */
 final class Statement implements StatementInterface, \IteratorAggregate
 {
+    /**
+     * @param \PDOStatement<*>|PDOStatementInterface $pdoStatement
+     */
     public function __construct(
         private \PDOStatement|PDOStatementInterface $pdoStatement,
     ) {
@@ -33,7 +36,10 @@ final class Statement implements StatementInterface, \IteratorAggregate
         return $this->pdoStatement->queryString;
     }
 
-    public function getPDOStatement(): \PDOStatement|PDOStatementInterface
+    /**
+     * @return \PDOStatement<*>|PDOStatementInterface
+     */
+    public function getPDOStatement():\PDOStatement|PDOStatementInterface
     {
         return $this->pdoStatement;
     }

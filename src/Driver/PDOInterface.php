@@ -20,6 +20,9 @@ use PDO;
  */
 interface PDOInterface
 {
+    /**
+     * @return \PDOStatement<*>|PDOStatementInterface|false
+     */
     public function prepare(string $query, array $options = []): \PDOStatement|PDOStatementInterface|false;
 
     public function beginTransaction(): bool;
@@ -32,6 +35,9 @@ interface PDOInterface
 
     public function exec(string $statement): int|false;
 
+    /**
+     * @return \PDOStatement<*>|PDOStatementInterface|false
+     */
     public function query(
         $statement,
         $mode = \PDO::ATTR_DEFAULT_FETCH_MODE,

@@ -89,6 +89,8 @@ interface DriverInterface
 
     /**
      * Create new driver instance.
+     *
+     * @param DriverConfig<*> $config
      */
     public static function create(DriverConfig $config): self;
 
