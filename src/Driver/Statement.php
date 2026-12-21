@@ -39,7 +39,7 @@ final class Statement implements StatementInterface, \IteratorAggregate
     /**
      * @return \PDOStatement<*>|PDOStatementInterface
      */
-    public function getPDOStatement():\PDOStatement|PDOStatementInterface
+    public function getPDOStatement(): \PDOStatement|PDOStatementInterface
     {
         return $this->pdoStatement;
     }

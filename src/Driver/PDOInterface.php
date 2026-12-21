@@ -36,6 +36,8 @@ interface PDOInterface
     public function exec(string $statement): int|false;
 
     /**
+     * @param mixed $statement
+     * @param mixed $mode
      * @return \PDOStatement<*>|PDOStatementInterface|false
      */
     public function query(
