@@ -91,7 +91,7 @@ abstract class JsonExpression implements FragmentInterface
     /**
      * @param non-empty-string $statement
      *
-     * @return non-empty-string
+     * @return string Empty string when the statement has no path.
      */
     protected function getPath(string $statement): string
     {
