@@ -13,6 +13,7 @@ use Cycle\Database\Exception\CompilerException\UnexpectedOperatorException;
 use Cycle\Database\Injection\Parameter;
 use Cycle\Database\Query\SelectQuery;
 use Testo\Assert;
+use Testo\Data\DataSet;
 use Testo\Expect;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
@@ -47,6 +48,79 @@ final class WhereTest
         $query = $this->db->select()->from('t')->where('a', 5, 1);
 
         Assert::same($query->sqlStatement(), "SELECT *\nFROM \"t\"\nWHERE \"a\" 5 ? ");
+    }
+
+    #[DataSet(['='])]
+    #[DataSet(['!='])]
+    #[DataSet(['<>'])]
+    #[DataSet(['<=>'])]
+    #[DataSet(['>='])]
+    #[DataSet(['&&'])]
+    #[DataSet(['@>'])]
+    #[DataSet(['~*'])]
+    #[DataSet(['like'])]
+    #[DataSet(['Not Like'])]
+    #[DataSet(['ilike'])]
+    #[DataSet(['not ilike'])]
+    #[DataSet(['in'])]
+    #[DataSet(['regexp'])]
+    #[DataSet(['not rlike'])]
+    #[DataSet(['glob'])]
+    #[DataSet(['match'])]
+    #[DataSet(['similar to'])]
+    #[DataSet(['not similar to'])]
+    #[DataSet(['is'])]
+    #[DataSet(['is not'])]
+    #[DataSet(['is distinct from'])]
+    #[DataSet(['is not distinct from'])]
+    public function acceptsASupportedOperatorInTheArraySyntax(string $operator): void
+    {
+        $query = $this->db->select()->from('t')->where(['a' => [$operator => 1]]);
+
+        Assert::same($query->sqlStatement(), "SELECT *\nFROM \"t\"\nWHERE \"a\" " . \strtoupper($operator) . ' ? ');
+    }
+
+    public function keepsAnyOperatorOfTheThreeArgumentForm(): void
+    {
+        $query = $this->db->select()->from('t')->where('a', '<-> 2 +', 1);
+
+        Assert::same($query->sqlStatement(), "SELECT *\nFROM \"t\"\nWHERE \"a\" <-> 2 + ? ");
+    }
+
+    #[DataSet(["= '' OR 1=1 OR '' ="])]
+    #[DataSet(["= '') UNION SELECT 1 FROM u WHERE ('' <>"])]
+    #[DataSet(['= 1 --'])]
+    #[DataSet(['=#'])]
+    #[DataSet(['/**/='])]
+    #[DataSet(['= ?'])]
+    #[DataSet(['=;'])]
+    #[DataSet([' ='])]
+    #[DataSet(['LIKE '])]
+    #[DataSet(['IN ('])]
+    #[DataSet(["=\n"])]
+    #[DataSet(['NOT'])]
+    public function rejectsAnUnsupportedOperatorInTheArraySyntax(string $operator): void
+    {
+        $builds = [
+            fn() => $this->db->select()->from('t')->where(['a' => [$operator => 1]]),
+            fn() => $this->db->select()->from('t')->where(['a' => ['>' => 1, $operator => 2]]),
+            fn() => $this->db->select()->from('t')->where(['@or' => [['a' => [$operator => 1]], ['b' => 2]]]),
+            fn() => $this->db->select()->from('t')->having(['a' => [$operator => 1]]),
+            fn() => $this->db->select()->from('t')->join('LEFT', 'u')->on(['u.a' => [$operator => 't.a']]),
+            fn() => $this->db->update('t', ['a' => 1])->where(['a' => [$operator => 1]]),
+            fn() => $this->db->delete('t')->where(['a' => [$operator => 1]]),
+        ];
+
+        $rejected = 0;
+        foreach ($builds as $build) {
+            try {
+                $build();
+            } catch (BuilderException) {
+                ++$rejected;
+            }
+        }
+
+        Assert::same($rejected, \count($builds));
     }
 
     public function rejectsANonStringOperatorBeforeTwoValues(): never
