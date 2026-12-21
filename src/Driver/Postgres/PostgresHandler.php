@@ -346,7 +346,8 @@ class PostgresHandler extends Handler
     private function fetchBulkColumns(array $pairs): array
     {
         return $this->fetchByPairs($pairs, static fn(string $in): string => <<<SQL
-            SELECT columns.*, pg_type.*, pg_description.description
+            SELECT columns.*, pg_type.*, pg_description.description,
+                identity_sequence.objid::regclass::text AS identity_sequence
             FROM information_schema.columns
             JOIN pg_catalog.pg_type
                 ON (pg_type.typname = columns.udt_name)
@@ -356,6 +357,12 @@ class PostgresHandler extends Handler
             LEFT JOIN pg_catalog.pg_description
                 ON (pg_description.objoid = pg_statio_all_tables.relid
                 AND pg_description.objsubid = columns.ordinal_position)
+            LEFT JOIN pg_catalog.pg_depend AS identity_sequence
+                ON (identity_sequence.refobjid = pg_statio_all_tables.relid
+                AND identity_sequence.refobjsubid = columns.ordinal_position
+                AND identity_sequence.classid = 'pg_catalog.pg_class'::regclass
+                AND identity_sequence.refclassid = 'pg_catalog.pg_class'::regclass
+                AND identity_sequence.deptype = 'i')
             WHERE (columns.table_schema, columns.table_name) IN ({$in})
             ORDER BY columns.table_schema, columns.table_name, columns.ordinal_position
             SQL);
