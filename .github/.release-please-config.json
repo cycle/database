@@ -33,7 +33,7 @@
         {
             "type": "style",
             "section": "Styles",
-            "hidden": false
+            "hidden": true
         },
         {
             "type": "deps",
@@ -48,12 +48,12 @@
         {
             "type": "test",
             "section": "Tests",
-            "hidden": false
+            "hidden": true
         },
         {
             "type": "ci",
             "section": "Continuous Integration",
-            "hidden": false
+            "hidden": true
         },
         {
             "type": "chore",
