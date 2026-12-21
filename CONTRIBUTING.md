@@ -51,6 +51,8 @@ Tests live in `tests/`: `Unit/` needs no database, `Feature/Common/` runs on eve
 `Feature/<Driver>/` on one driver only. To reproduce a reported issue, generate a case:
 `composer test:new-case -- 123` writes `tests/Regression/Issue123`.
 
+The benchmarks in `benchmarks/` count instructions, cycles and memory with [Tally](https://github.com/phpstan/tally) instead of measuring time, and CI fails when a hot path does more work than its expected numbers allow. The Postgres ones need `composer db:up -- postgres`. Tally runs on Linux only: `composer bin tally install`, then `composer tally`. Take the expected numbers from the `tally-results` artifact of CI, not from your machine: `vendor/bin/tally accept <downloaded results>` writes them into the benchmarks.
+
 ### → Workflow
 
 1. Fork the repository on GitHub.
