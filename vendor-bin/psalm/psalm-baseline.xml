@@ -1273,8 +1273,6 @@
   <file src="src/Driver/PDOInterface.php">
     <MissingParamType>
       <code><![CDATA[$fetch_mode_args]]></code>
-      <code><![CDATA[$mode]]></code>
-      <code><![CDATA[$statement]]></code>
     </MissingParamType>
   </file>
   <file src="src/Driver/PDOStatementInterface.php">
