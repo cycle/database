@@ -355,6 +355,9 @@
       <code><![CDATA[public function compile(]]></code>
       <code><![CDATA[public function quoteIdentifier(string $identifier): string]]></code>
     </MissingOverrideAttribute>
+    <MissingStrictParameter>
+      <code><![CDATA[\in_array($direction, static::ORDER_OPTIONS)]]></code>
+    </MissingStrictParameter>
     <MixedArgument>
       <code><![CDATA[$boolean]]></code>
       <code><![CDATA[$context]]></code>
@@ -453,6 +456,9 @@
     </MixedAssignment>
     <MixedOperand>
       <code><![CDATA[$boolean]]></code>
+      <code><![CDATA[$except[0]]]></code>
+      <code><![CDATA[$intersect[0]]]></code>
+      <code><![CDATA[$union[0]]]></code>
     </MixedOperand>
     <MixedReturnStatement>
       <code><![CDATA[$tokens['expression']]]></code>
@@ -772,6 +778,8 @@
       <code><![CDATA[$arguments[0]]]></code>
       <code><![CDATA[$arguments[1] ?? null]]></code>
       <code><![CDATA[$type]]></code>
+      <code><![CDATA[$type]]></code>
+      <code><![CDATA[$value]]></code>
       <code><![CDATA[$value]]></code>
     </MixedArgument>
     <MixedAssignment>
@@ -996,6 +1004,12 @@
       <code><![CDATA[public function getTableNames(string $prefix = ''): array]]></code>
       <code><![CDATA[public function hasTable(string $table): bool]]></code>
     </MissingOverrideAttribute>
+    <MissingStrictParameter>
+      <code><![CDATA[\in_array(
+                $column->getAbstractType(),
+                ['text', 'tinyText', 'longText', 'blob', 'tinyBlob', 'longBlob', 'json'],
+            )]]></code>
+    </MissingStrictParameter>
     <MixedArgument>
       <code><![CDATA[$row[0]]]></code>
     </MixedArgument>
@@ -1301,6 +1315,9 @@
     </RiskyTruthyFalsyComparison>
   </file>
   <file src="src/Driver/Postgres/Injection/CompileJsonContainsKey.php">
+    <MissingExtensionRequirement>
+      <code><![CDATA[\filter_var]]></code>
+    </MissingExtensionRequirement>
     <MissingOverrideAttribute>
       <code><![CDATA[protected function compile(string $statement): string]]></code>
     </MissingOverrideAttribute>
@@ -1340,6 +1357,10 @@
       <code><![CDATA[$pathAttribute]]></code>
       <code><![CDATA[$quote]]></code>
     </ArgumentTypeCoercion>
+    <MissingExtensionRequirement>
+      <code><![CDATA[\filter_var]]></code>
+      <code><![CDATA[\filter_var]]></code>
+    </MissingExtensionRequirement>
     <MissingOverrideAttribute>
       <code><![CDATA[protected function getPath(string $statement, string $quote = "'"): string]]></code>
     </MissingOverrideAttribute>
@@ -1435,6 +1456,9 @@
       <code><![CDATA[public function hasTable(string $table): bool]]></code>
       <code><![CDATA[public function renameTable(string $table, string $name): void]]></code>
     </MissingOverrideAttribute>
+    <MissingStrictParameter>
+      <code><![CDATA[\in_array($column->getAbstractType(), ['json', 'jsonb'])]]></code>
+    </MissingStrictParameter>
     <MixedArgument>
       <code><![CDATA[$column->getDefaultValue()]]></code>
       <code><![CDATA[$row['table_name']]]></code>
@@ -1622,6 +1646,12 @@
       <code><![CDATA[DATETIME_NOW]]></code>
       <code><![CDATA[EXCLUDE_FROM_COMPARE]]></code>
     </InvalidClassConstantType>
+    <LooseEqualityComparison>
+      <code><![CDATA[$initial->getDefaultValue() != $this->getDefaultValue()]]></code>
+    </LooseEqualityComparison>
+    <MissingStrictParameter>
+      <code><![CDATA[\in_array($column->type, self::INTEGER_TYPES)]]></code>
+    </MissingStrictParameter>
     <MixedArgument>
       <code><![CDATA[$column->defaultValue]]></code>
       <code><![CDATA[$column->defaultValue]]></code>
@@ -1665,9 +1695,20 @@
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
     <MixedOperand>
+      <code><![CDATA[$column]]></code>
+      <code><![CDATA[$constrain]]></code>
+      <code><![CDATA[$identifier]]></code>
+      <code><![CDATA[$identifier]]></code>
+      <code><![CDATA[$identifier]]></code>
+      <code><![CDATA[$identifier]]></code>
+      <code><![CDATA[$identifier]]></code>
+      <code><![CDATA[$identifier]]></code>
+      <code><![CDATA[$identifier]]></code>
+      <code><![CDATA[$identifier]]></code>
       <code><![CDATA[$schema['dtd_identifier']]]></code>
       <code><![CDATA[$schema['udt_name']]]></code>
       <code><![CDATA[$schema['udt_schema']]]></code>
+      <code><![CDATA[$tableName]]></code>
     </MixedOperand>
     <PossiblyFalseOperand>
       <code><![CDATA[\strpos($column->defaultValue, $column->type)]]></code>
@@ -1874,6 +1915,9 @@
       <code><![CDATA[$this->prefetch->data['primaryKeys']]]></code>
       <code><![CDATA[$this->prefetch->data['references']]]></code>
     </PossiblyUndefinedStringArrayOffset>
+    <TypeDoesNotContainType>
+      <code><![CDATA[\is_array($this->primarySequence)]]></code>
+    </TypeDoesNotContainType>
   </file>
   <file src="src/Driver/Quoter.php">
     <ArgumentTypeCoercion>
@@ -2165,6 +2209,7 @@
     </MissingOverrideAttribute>
     <MixedArgument>
       <code><![CDATA[$type]]></code>
+      <code><![CDATA[$type]]></code>
     </MixedArgument>
     <MixedAssignment>
       <code><![CDATA[$name]]></code>
@@ -2362,6 +2407,8 @@
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
     <MixedOperand>
+      <code><![CDATA[$column]]></code>
+      <code><![CDATA[$constrain]]></code>
       <code><![CDATA[$schema['column_id']]]></code>
       <code><![CDATA[$schema['object_id']]]></code>
     </MixedOperand>
@@ -2786,6 +2833,9 @@
       <code><![CDATA[$quoted]]></code>
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
+    <MixedOperand>
+      <code><![CDATA[$quoted]]></code>
+    </MixedOperand>
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$schema['dflt_value']]]></code>
       <code><![CDATA[$schema['identifier']]]></code>
@@ -2874,6 +2924,10 @@
       <code><![CDATA[$quoted]]></code>
       <code><![CDATA[$statement[]]]></code>
     </MixedAssignment>
+    <MixedOperand>
+      <code><![CDATA[$order]]></code>
+      <code><![CDATA[$quoted]]></code>
+    </MixedOperand>
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$schema['name']]]></code>
       <code><![CDATA[$schema['unique']]]></code>
@@ -3270,6 +3324,11 @@
     </UnsafeInstantiation>
   </file>
   <file src="src/Query/QueryBuilder.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$from]]></code>
+      <code><![CDATA[$table]]></code>
+      <code><![CDATA[$table]]></code>
+    </ArgumentTypeCoercion>
     <MissingOverrideAttribute>
       <code><![CDATA[public function deleteQuery(]]></code>
       <code><![CDATA[public function insertQuery(]]></code>
@@ -3449,6 +3508,9 @@
     <ArgumentTypeCoercion>
       <code><![CDATA[$this->getAbstractType()]]></code>
     </ArgumentTypeCoercion>
+    <DynamicPropertyAssignment>
+      <code><![CDATA[$this->{$property}]]></code>
+    </DynamicPropertyAssignment>
     <InvalidReturnStatement>
       <code><![CDATA[match ($type) {
             'datetime', 'timestamp' => $datetime,
@@ -3460,6 +3522,10 @@
     <InvalidReturnType>
       <code><![CDATA[\DateTimeInterface|FragmentInterface|string]]></code>
     </InvalidReturnType>
+    <LooseEqualityComparison>
+      <code><![CDATA[$defaultValue != $initialDefaultValue]]></code>
+      <code><![CDATA[$this == $normalized]]></code>
+    </LooseEqualityComparison>
     <MissingOverrideAttribute>
       <code><![CDATA[public function getAbstractType(): string]]></code>
       <code><![CDATA[public function getDefaultValue(): mixed]]></code>
@@ -3472,6 +3538,9 @@
       <code><![CDATA[public function isNullable(): bool]]></code>
       <code><![CDATA[public function sqlStatement(DriverInterface $driver): string]]></code>
     </MissingOverrideAttribute>
+    <MissingStrictParameter>
+      <code><![CDATA[\in_array($this->getAbstractType(), ['time', 'date', 'datetime', 'timestamp'])]]></code>
+    </MissingStrictParameter>
     <MixedArgument>
       <code><![CDATA[$candidate['type']]]></code>
       <code><![CDATA[$candidates]]></code>
@@ -3532,6 +3601,7 @@
     </MixedReturnTypeCoercion>
     <PossiblyInvalidArgument>
       <code><![CDATA[$value]]></code>
+      <code><![CDATA[$value]]></code>
     </PossiblyInvalidArgument>
     <UndefinedInterfaceMethod>
       <code><![CDATA[identifier]]></code>
@@ -3571,6 +3641,9 @@
     </UndefinedInterfaceMethod>
   </file>
   <file src="src/Schema/AbstractIndex.php">
+    <LooseEqualityComparison>
+      <code><![CDATA[$this == clone $initial]]></code>
+    </LooseEqualityComparison>
     <MissingOverrideAttribute>
       <code><![CDATA[public function getColumns(): array]]></code>
       <code><![CDATA[public function getSort(): array]]></code>
@@ -3592,6 +3665,11 @@
       <code><![CDATA[$quoted]]></code>
       <code><![CDATA[$statement[]]]></code>
     </MixedAssignment>
+    <MixedOperand>
+      <code><![CDATA[$order]]></code>
+      <code><![CDATA[$order]]></code>
+      <code><![CDATA[$quoted]]></code>
+    </MixedOperand>
     <UndefinedInterfaceMethod>
       <code><![CDATA[identifier]]></code>
       <code><![CDATA[identifier]]></code>
@@ -3732,7 +3810,17 @@
       <code><![CDATA[beginTransaction]]></code>
     </TooManyArguments>
   </file>
+  <file src="src/Schema/State.php">
+    <LooseEqualityComparison>
+      <code><![CDATA[$columnSchema == $column]]></code>
+      <code><![CDATA[$foreignSchema == $foreignKey]]></code>
+      <code><![CDATA[$indexSchema == $index]]></code>
+    </LooseEqualityComparison>
+  </file>
   <file src="src/Schema/Traits/ColumnAttributesTrait.php">
+    <DynamicPropertyAssignment>
+      <code><![CDATA[$this->$name]]></code>
+    </DynamicPropertyAssignment>
     <MixedArrayAccess>
       <code><![CDATA[$cache[static::class]]]></code>
     </MixedArrayAccess>
