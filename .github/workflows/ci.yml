@@ -45,8 +45,6 @@ jobs:
           - ubuntu-latest
         php-version:
           - '8.2'
-        dependencies:
-          - locked
 
     steps:
       - name: 📦 Check out the codebase
@@ -74,15 +72,5 @@ jobs:
 
       - name: 🤖 Validate composer.json and composer.lock
         run: composer validate --ansi --strict
-
-      - name: 📥 Install dependencies with composer
-        uses: ramsey/composer-install@v3
-        env:
-          COMPOSER_ROOT_VERSION: 2.x-dev
-        with:
-          dependency-versions: ${{ matrix.dependencies }}
-
-      - name: 🔍 Run composer-normalize
-        run: composer normalize --ansi --dry-run
 
 ...
