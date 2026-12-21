@@ -1894,9 +1894,6 @@
       <code><![CDATA[$this->prefetch->data['primaryKeys']]]></code>
       <code><![CDATA[$this->prefetch->data['references']]]></code>
     </PossiblyUndefinedStringArrayOffset>
-    <TypeDoesNotContainType>
-      <code><![CDATA[\is_array($this->primarySequence)]]></code>
-    </TypeDoesNotContainType>
   </file>
   <file src="src/Driver/Quoter.php">
     <ArgumentTypeCoercion>
