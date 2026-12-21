@@ -11,6 +11,7 @@ use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\Parameter;
 use Cycle\Database\Injection\SubQuery;
+use Cycle\Database\Query\Criteria;
 use Cycle\Database\Query\SelectQuery;
 use Cycle\Testing\Database\Assert\SqlAssert;
 use Cycle\Testing\Database\DatabaseTestCase;
@@ -403,12 +404,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'name' => [
                         'like' => 'Anton',
                         '!=' => 'Antony',
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE ({name} LIKE ? AND {name} != ?)');
@@ -421,11 +422,11 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'value' => [
                         'between' => [1, 2],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {value} BETWEEN ? AND ?');
@@ -438,11 +439,11 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'value' => [
                         'not between' => [1, 2],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {value} NOT BETWEEN ? AND ?');
@@ -457,11 +458,11 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'value' => [
                         'between' => [1],
                     ],
-                ],
+                ]),
             );
     }
 
@@ -513,12 +514,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->andWhere(
-                [
+                Criteria::of([
                     '@or' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? AND ({value} = ? OR {value} > ?)');
@@ -532,12 +533,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->andWhere(
-                [
+                Criteria::of([
                     '@or not' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? AND (NOT {value} = ? OR NOT {value} > ?)');
@@ -551,12 +552,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->orWhere(
-                [
+                Criteria::of([
                     '@or' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? OR ({value} = ? OR {value} > ?)');
@@ -570,12 +571,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->orWhere(
-                [
+                Criteria::of([
                     '@or not' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? OR (NOT {value} = ? OR NOT {value} > ?)');
@@ -589,12 +590,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->andWhere(
-                [
+                Criteria::of([
                     '@and' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? AND ({value} = ? AND {value} > ?)');
@@ -608,12 +609,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->andWhere(
-                [
+                Criteria::of([
                     '@and not' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? AND (NOT {value} = ? AND NOT {value} > ?)');
@@ -627,12 +628,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->orWhere(
-                [
+                Criteria::of([
                     '@and' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? OR ({value} = ? AND {value} > ?)');
@@ -646,12 +647,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->where(['name' => 'Anton'])
             ->orWhere(
-                [
+                Criteria::of([
                     '@and not' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? OR (NOT {value} = ? AND NOT {value} > ?)');
@@ -1311,12 +1312,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->having(
-                [
+                Criteria::of([
                     'name' => [
                         'like' => 'Anton',
                         '!=' => 'Antony',
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} HAVING ({name} LIKE ? AND {name} != ?)');
@@ -1328,11 +1329,11 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
         $select = $this->database->select()
             ->from(['users'])
             ->having(
-                [
+                Criteria::of([
                     'value' => [
                         'between' => [1, 2],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} HAVING {value} BETWEEN ? AND ?');
@@ -1344,11 +1345,11 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
         $select = $this->database->select()
             ->from(['users'])
             ->having(
-                [
+                Criteria::of([
                     'value' => [
                         'not between' => [1, 2],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} HAVING {value} NOT BETWEEN ? AND ?');
@@ -1362,11 +1363,11 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
         $select = $this->database->select()
             ->from(['users'])
             ->having(
-                [
+                Criteria::of([
                     'value' => [
                         'between' => [1],
                     ],
-                ],
+                ]),
             );
     }
 
@@ -1414,12 +1415,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->having(['name' => 'Anton'])
             ->andHaving(
-                [
+                Criteria::of([
                     '@or' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} HAVING {name} = ? AND ({value} = ? OR {value} > ?)');
@@ -1432,12 +1433,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->having(['name' => 'Anton'])
             ->orHaving(
-                [
+                Criteria::of([
                     '@or' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} HAVING {name} = ? OR ({value} = ? OR {value} > ?)');
@@ -1450,12 +1451,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->having(['name' => 'Anton'])
             ->andHaving(
-                [
+                Criteria::of([
                     '@and' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} HAVING {name} = ? AND ({value} = ? AND {value} > ?)');
@@ -1468,12 +1469,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->from(['users'])
             ->having(['name' => 'Anton'])
             ->orHaving(
-                [
+                Criteria::of([
                     '@and' => [
-                        ['value' => 1],
+                        ['value' => ['=' => 1]],
                         ['value' => ['>' => 12]],
                     ],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} HAVING {name} = ? OR ({value} = ? AND {value} > ?)');
@@ -1698,9 +1699,9 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
     {
         $select = $this->db('prefixed', 'prefix_')->select()->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'balance' => ['>' => new Expression('users.origin_balance')],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {prefix_users} WHERE {balance} > {prefix_users}.{origin_balance}');
@@ -1795,9 +1796,9 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'status' => ['LIKE' => ['active', 'blocked']],
-                ],
+                ]),
             )->sqlStatement();
     }
 
@@ -1825,9 +1826,9 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
         $select = $this->database->select()
             ->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'status' => ['IN' => $p],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {status} IN (?, ?)');
@@ -1846,10 +1847,10 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
         $select = $this->database->select()
             ->from(['users'])
             ->where(
-                [
+                Criteria::of([
                     'status' => ['IN' => $status],
                     'name' => ['NOT IN' => $name],
-                ],
+                ]),
             );
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE ({status} IN (?, ?) AND {name} NOT IN (?, ?, ?))');
@@ -2461,12 +2462,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(['name' => 'John Doe'])
-            ->andWhereNot([
+            ->andWhereNot(Criteria::of([
                 '@or' => [
-                    ['id' => ['between' => [10, 100]], 'name' => 'John Doe'],
-                    ['status' => 'disabled'],
+                    ['id' => ['between' => [10, 100]], 'name' => ['=' => 'John Doe']],
+                    ['status' => ['=' => 'disabled']],
                 ],
-            ]);
+            ]));
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? AND NOT (({id} BETWEEN ? AND ? AND {name} = ?) OR {status} = ?)');
     }
@@ -2478,12 +2479,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(['name' => 'John Doe'])
-            ->andWhereNot([
+            ->andWhereNot(Criteria::of([
                 '@and' => [
-                    ['id' => ['between' => [10, 100]], 'name' => 'John Doe'],
-                    ['status' => 'disabled'],
+                    ['id' => ['between' => [10, 100]], 'name' => ['=' => 'John Doe']],
+                    ['status' => ['=' => 'disabled']],
                 ],
-            ]);
+            ]));
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? AND NOT (({id} BETWEEN ? AND ? AND {name} = ?) AND {status} = ?)');
     }
@@ -2495,12 +2496,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(['name' => 'John Doe'])
-            ->orWhereNot([
+            ->orWhereNot(Criteria::of([
                 '@or' => [
-                    ['id' => ['between' => [10, 100]], 'name' => 'John Doe'],
-                    ['status' => 'disabled'],
+                    ['id' => ['between' => [10, 100]], 'name' => ['=' => 'John Doe']],
+                    ['status' => ['=' => 'disabled']],
                 ],
-            ]);
+            ]));
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? OR NOT (({id} BETWEEN ? AND ? AND {name} = ?) OR {status} = ?)');
     }
@@ -2512,12 +2513,12 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)');
             ->select()
             ->from(['users'])
             ->where(['name' => 'John Doe'])
-            ->orWhereNot([
+            ->orWhereNot(Criteria::of([
                 '@and' => [
-                    ['id' => ['between' => [10, 100]], 'name' => 'John Doe'],
-                    ['status' => 'disabled'],
+                    ['id' => ['between' => [10, 100]], 'name' => ['=' => 'John Doe']],
+                    ['status' => ['=' => 'disabled']],
                 ],
-            ]);
+            ]));
 
         SqlAssert::same($select, 'SELECT * FROM {users} WHERE {name} = ? OR NOT (({id} BETWEEN ? AND ? AND {name} = ?) AND {status} = ?)');
     }
