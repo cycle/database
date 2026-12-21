@@ -13,6 +13,17 @@ use Testo\Test;
 final class SerialColumnTest extends DatabaseTestCase
 {
     #[Test]
+    public function testPrimaryKeySequence(): void
+    {
+        $schema = $this->schema('serial_primary');
+        $schema->primary('id');
+        $schema->save();
+
+        Assert::same($this->schema('serial_primary')->getSequence(), 'serial_primary_id_seq');
+        Assert::same($schema->getSequence(), 'serial_primary_id_seq');
+    }
+
+    #[Test]
     public function testSmallSerial(): void
     {
         $schema = $this->schema('small_serial');
