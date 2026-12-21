@@ -1,5 +1,5 @@
 {
     "require": {
-        "vimeo/psalm": "^7"
+        "vimeo/psalm": "^7.46"
     }
 }
