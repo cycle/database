@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.13.2@4a0667bf263efe571c414969b09b05a8db87c9f6">
+<files psalm-version="7.46.0@69850554cd4efebc0a06623f867636578b9e2982">
   <file src="src/Config/ConnectionConfig.php">
     <MixedAssignment>
       <code><![CDATA[$options[$key]]]></code>
@@ -621,7 +621,6 @@
       <code><![CDATA[$union[1]]]></code>
     </MixedArrayAccess>
     <MixedAssignment>
-      <code><![CDATA[$child]]></code>
       <code><![CDATA[$column]]></code>
       <code><![CDATA[$condition]]></code>
       <code><![CDATA[$except]]></code>
@@ -642,7 +641,6 @@
       <code><![CDATA[$simpleParams[]]]></code>
       <code><![CDATA[$table]]></code>
       <code><![CDATA[$union]]></code>
-      <code><![CDATA[$value]]></code>
       <code><![CDATA[$value]]></code>
       <code><![CDATA[[$boolean, $context]]]></code>
     </MixedAssignment>
@@ -880,14 +878,6 @@
       <code><![CDATA[identifier]]></code>
       <code><![CDATA[identifier]]></code>
     </UndefinedInterfaceMethod>
-    <UnnecessaryVarAnnotation>
-      <code><![CDATA[AbstractColumn]]></code>
-      <code><![CDATA[AbstractColumn]]></code>
-      <code><![CDATA[AbstractForeignKey]]></code>
-      <code><![CDATA[AbstractForeignKey]]></code>
-      <code><![CDATA[AbstractIndex]]></code>
-      <code><![CDATA[AbstractIndex]]></code>
-    </UnnecessaryVarAnnotation>
   </file>
   <file src="src/Driver/MySQL/Exception/MySQLException.php">
     <ClassMustBeFinal>
@@ -1138,7 +1128,6 @@
       <code><![CDATA[$statement]]></code>
     </PossiblyNullOperand>
     <PossiblyUndefinedStringArrayOffset>
-      <code><![CDATA[$matches['type']]]></code>
       <code><![CDATA[$schema['Comment']]]></code>
       <code><![CDATA[$schema['Default']]]></code>
       <code><![CDATA[$schema['Extra']]]></code>
@@ -1419,9 +1408,6 @@
     <MoreSpecificImplementedParamType>
       <code><![CDATA[$config]]></code>
     </MoreSpecificImplementedParamType>
-    <PossiblyUndefinedArrayOffset>
-      <code><![CDATA[$table]]></code>
-    </PossiblyUndefinedArrayOffset>
     <UnsafeInstantiation>
       <code><![CDATA[new static(
             $config,
@@ -1536,9 +1522,6 @@
       <code><![CDATA[$row['table_schema']]]></code>
       <code><![CDATA[$row['typname']]]></code>
     </PossiblyUndefinedStringArrayOffset>
-    <RedundantCastGivenDocblockType>
-      <code><![CDATA[(string) $full]]></code>
-    </RedundantCastGivenDocblockType>
     <RedundantConditionGivenDocblockType>
       <code><![CDATA[$this->driver instanceof PostgresDriver]]></code>
     </RedundantConditionGivenDocblockType>
@@ -1722,9 +1705,6 @@
         )]]></code>
       <code><![CDATA[(int) $this->size]]></code>
     </RedundantCast>
-    <RiskyTruthyFalsyComparison>
-      <code><![CDATA[empty($matches[2])]]></code>
-    </RiskyTruthyFalsyComparison>
     <UndefinedInterfaceMethod>
       <code><![CDATA[identifier]]></code>
       <code><![CDATA[identifier]]></code>
@@ -1794,9 +1774,6 @@
     <ClassMustBeFinal>
       <code><![CDATA[PostgresTable]]></code>
     </ClassMustBeFinal>
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[string]]></code>
-    </LessSpecificImplementedReturnType>
     <MixedArgument>
       <code><![CDATA[$checkConstraints]]></code>
       <code><![CDATA[$enumValues]]></code>
@@ -1895,9 +1872,6 @@
     <MoreSpecificImplementedParamType>
       <code><![CDATA[$name]]></code>
     </MoreSpecificImplementedParamType>
-    <PossiblyUndefinedArrayOffset>
-      <code><![CDATA[$name]]></code>
-    </PossiblyUndefinedArrayOffset>
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$this->prefetch->data['checkConstraints']]]></code>
       <code><![CDATA[$this->prefetch->data['columns']]]></code>
@@ -1914,7 +1888,6 @@
       <code><![CDATA[$identifier]]></code>
       <code><![CDATA[$identifier]]></code>
       <code><![CDATA[$identifier]]></code>
-      <code><![CDATA[$matches[0]]]></code>
       <code><![CDATA[$table]]></code>
     </ArgumentTypeCoercion>
     <InvalidNullableReturnType>
@@ -2150,9 +2123,6 @@
       <code><![CDATA[$value]]></code>
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
-    <MixedReturnStatement>
-      <code><![CDATA[\call_user_func_array([$this, 'baseSelect'], \func_get_args())]]></code>
-    </MixedReturnStatement>
     <PossiblyNullArgument>
       <code><![CDATA[$return]]></code>
       <code><![CDATA[$return]]></code>
@@ -2695,13 +2665,11 @@
     <MixedAssignment>
       <code><![CDATA[$column]]></code>
       <code><![CDATA[$index]]></code>
-      <code><![CDATA[$rowset]]></code>
     </MixedAssignment>
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$tokens['columns']]]></code>
       <code><![CDATA[$tokens['table']]]></code>
       <code><![CDATA[$tokens['table']]]></code>
-      <code><![CDATA[$tokens['values']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
     </PossiblyUndefinedStringArrayOffset>
   </file>
@@ -2831,7 +2799,6 @@
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
     <PossiblyUndefinedStringArrayOffset>
-      <code><![CDATA[$matches['type']]]></code>
       <code><![CDATA[$schema['dflt_value']]]></code>
       <code><![CDATA[$schema['identifier']]]></code>
       <code><![CDATA[$schema['name']]]></code>
@@ -3302,7 +3269,6 @@
       <code><![CDATA[$fragmentParam]]></code>
       <code><![CDATA[$item]]></code>
       <code><![CDATA[$name]]></code>
-      <code><![CDATA[$value]]></code>
     </MixedAssignment>
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$value->getTokens()['parameters']]]></code>
@@ -3323,26 +3289,9 @@
       <code><![CDATA[public function updateQuery(]]></code>
       <code><![CDATA[public function withDriver(DriverInterface $driver): BuilderInterface]]></code>
     </MissingOverrideAttribute>
-    <MixedMethodCall>
-      <code><![CDATA[columns]]></code>
-      <code><![CDATA[values]]></code>
-    </MixedMethodCall>
-    <MixedReturnStatement>
-      <code><![CDATA[$delete->where($where)]]></code>
-      <code><![CDATA[$select->from($from)->columns($columns)]]></code>
-      <code><![CDATA[$update->where($where)->values($values)]]></code>
-    </MixedReturnStatement>
     <PropertyNotSetInConstructor>
       <code><![CDATA[$driver]]></code>
     </PropertyNotSetInConstructor>
-    <UndefinedMethod>
-      <code><![CDATA[from]]></code>
-      <code><![CDATA[from]]></code>
-      <code><![CDATA[in]]></code>
-      <code><![CDATA[into]]></code>
-      <code><![CDATA[where]]></code>
-      <code><![CDATA[where]]></code>
-    </UndefinedMethod>
   </file>
   <file src="src/Query/QueryParameters.php">
     <MixedAssignment>
@@ -3512,9 +3461,6 @@
     <ArgumentTypeCoercion>
       <code><![CDATA[$this->getAbstractType()]]></code>
     </ArgumentTypeCoercion>
-    <InvalidArgument>
-      <code><![CDATA[$value]]></code>
-    </InvalidArgument>
     <InvalidReturnStatement>
       <code><![CDATA[match ($type) {
             'datetime', 'timestamp' => $datetime,
@@ -3670,9 +3616,6 @@
       <code><![CDATA[$name]]></code>
       <code><![CDATA[$name]]></code>
     </ArgumentTypeCoercion>
-    <ImplicitToStringCast>
-      <code><![CDATA[$this->prefix]]></code>
-    </ImplicitToStringCast>
     <InvalidNullableReturnType>
       <code><![CDATA[AbstractColumn]]></code>
       <code><![CDATA[AbstractForeignKey]]></code>
@@ -3738,10 +3681,6 @@
     <TypeDoesNotContainType>
       <code><![CDATA[$column->getName() === $foreign->getColumns()]]></code>
     </TypeDoesNotContainType>
-    <UnnecessaryVarAnnotation>
-      <code><![CDATA[AbstractColumn]]></code>
-      <code><![CDATA[AbstractColumn]]></code>
-    </UnnecessaryVarAnnotation>
     <WeakHash>
       <code><![CDATA[\md5($name)]]></code>
     </WeakHash>
