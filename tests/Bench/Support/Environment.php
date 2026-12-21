@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Cycle\Database\Benchmarks\Support;
+namespace Cycle\Database\Tests\Bench\Support;
 
 use Cycle\Database\Config\DatabaseConfig;
 use Cycle\Database\Config\DriverConfig;
