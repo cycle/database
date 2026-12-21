@@ -1824,6 +1824,7 @@
       <code><![CDATA[$schema['data_type']]]></code>
       <code><![CDATA[$schema['foreign_column_name']]]></code>
       <code><![CDATA[$schema['foreign_column_name']]]></code>
+      <code><![CDATA[$schema['identity_sequence']]]></code>
       <code><![CDATA[$schema['typtype']]]></code>
       <code><![CDATA[$schema['udt_name']]]></code>
       <code><![CDATA[$schema['udt_name']]]></code>

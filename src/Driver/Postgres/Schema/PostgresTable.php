@@ -40,6 +40,11 @@ class PostgresTable extends AbstractTable
     /**
      * Sequence object name usually defined only for primary keys and required by ORM to correctly
      * resolve inserted row id.
+     *
+     * The name is in the `regclass` text form of the connection: quoted where needed and qualified
+     * with a schema outside the `search_path`, so it can be passed to `currval()` as is.
+     * Null when the primary key is composite or its column takes no value from a sequence, and for
+     * a partition whose identity column is inherited: the sequence belongs to the partitioned table.
      */
     public function getSequence(): ?string
     {
@@ -100,8 +105,10 @@ class PostgresTable extends AbstractTable
             $checkConstraints = $this->prefetch->data['checkConstraints'];
             $enumValues = $this->prefetch->data['enumValues'];
         } else {
+            // The identity sequence comes from pg_depend: pg_get_serial_sequence() fails on a schema without USAGE.
             $query = $this->driver->query(
-                'SELECT columns.*, pg_type.*, pg_description.description
+                'SELECT columns.*, pg_type.*, pg_description.description,
+                       identity_sequence.objid::regclass::text AS identity_sequence
                    FROM information_schema.columns
                    JOIN pg_catalog.pg_type
                        ON (pg_type.typname = columns.udt_name)
@@ -111,6 +118,12 @@ class PostgresTable extends AbstractTable
                    LEFT JOIN pg_catalog.pg_description
 	                   ON (pg_description.objoid = pg_statio_all_tables.relid
 	                   AND pg_description.objsubid = columns.ordinal_position)
+                   LEFT JOIN pg_catalog.pg_depend AS identity_sequence
+                       ON (identity_sequence.refobjid = pg_statio_all_tables.relid
+                       AND identity_sequence.refobjsubid = columns.ordinal_position
+                       AND identity_sequence.classid = \'pg_catalog.pg_class\'::regclass
+                       AND identity_sequence.refclassid = \'pg_catalog.pg_class\'::regclass
+                       AND identity_sequence.deptype = \'i\')
                    WHERE columns.table_schema = ?
                    AND columns.table_name = ?',
                 [$tableSchema, $tableName],
@@ -142,16 +155,8 @@ class PostgresTable extends AbstractTable
         $result = [];
         foreach ($schemas as $schema) {
             $name = $schema['column_name'];
-            if (
-                $primaryKeys === [$name]
-                && \is_string($schema['column_default'])
-                && \preg_match(
-                    '/^nextval\([\'"]([a-z0-9_"]+)[\'"](?:::regclass)?\)$/i',
-                    $schema['column_default'],
-                    $matches,
-                )
-            ) {
-                $this->primarySequence = $matches[1];
+            if ($primaryKeys === [$name]) {
+                $this->primarySequence = self::resolveSequence($schema['column_default'], $schema['identity_sequence']);
             }
 
             $schema['is_primary'] = \in_array($schema['column_name'], $primaryKeys, true);
@@ -324,6 +329,19 @@ class PostgresTable extends AbstractTable
         }
 
         return $name;
+    }
+
+    private static function resolveSequence(mixed $default, mixed $identitySequence): ?string
+    {
+        // Read from the default, not pg_depend: a default may name a sequence the column does not own.
+        if (
+            \is_string($default)
+            && \preg_match("/^nextval\\('((?:[^']|'')+)'(?:::regclass)?\\)$/", $default, $matches)
+        ) {
+            return \str_replace("''", "'", $matches[1]);
+        }
+
+        return \is_string($identitySequence) ? $identitySequence : null;
     }
 
     /**

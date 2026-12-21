@@ -46,8 +46,8 @@ final class PostgresIntrospectionBench
     }
 
     #[DataProvider('tables')]
-    #[ExpectedFor('identity', instructions: '416.7K', cycles: '563.0K', memory: '32.50KiB')]
-    #[ExpectedFor('serial', instructions: '418.5K', cycles: '567.0K', memory: '32.89KiB')]
+    #[ExpectedFor('identity', instructions: '428.6K', cycles: '574.2K', memory: '32.55KiB')]
+    #[ExpectedFor('serial', instructions: '430.8K', cycles: '579.4K', memory: '32.59KiB')]
     #[ExpectedFor('wide', instructions: '2.377M', cycles: '2.839M', memory: '401.0KiB')]
     public function benchGetSchema(string $shape, string $columns): void
     {
