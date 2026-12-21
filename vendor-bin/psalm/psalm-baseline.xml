@@ -1310,9 +1310,6 @@
     </MissingOverrideAttribute>
   </file>
   <file src="src/Driver/Postgres/Injection/CompileJsonContainsKey.php">
-    <MissingExtensionRequirement>
-      <code><![CDATA[\filter_var]]></code>
-    </MissingExtensionRequirement>
     <MissingOverrideAttribute>
       <code><![CDATA[protected function compile(string $statement): string]]></code>
     </MissingOverrideAttribute>
