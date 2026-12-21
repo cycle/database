@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Cycle\Database\Benchmarks;
+namespace Cycle\Database\Tests\Bench;
 
-use Cycle\Database\Benchmarks\Support\Environment;
 use Cycle\Database\DatabaseInterface;
+use Cycle\Database\Tests\Bench\Support\Environment;
 use Tally\Attribute\Before;
 use Tally\Attribute\Expected;
 use Tally\Attribute\Warmup;

@@ -79,7 +79,6 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Cycle\\Database\\Benchmarks\\": "benchmarks/",
             "Cycle\\Database\\Tests\\": "tests/"
         }
     },
