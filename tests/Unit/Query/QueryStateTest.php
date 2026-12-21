@@ -17,15 +17,18 @@ use Cycle\Database\Query\DeleteQuery;
 use Cycle\Database\Query\SelectQuery;
 use Cycle\Database\Query\UpdateQuery;
 use Testo\Assert;
+use Testo\Data\DataSet;
 use Testo\Expect;
 use Testo\Test;
 
 #[Test]
 final class QueryStateTest
 {
-    public function compilesWithoutAPrefixAndInheritsOneWhenNested(): void
+    #[DataSet([false], 'without query cache')]
+    #[DataSet([true], 'with query cache')]
+    public function compilesWithoutAPrefixAndInheritsOneWhenNested(bool $queryCache): void
     {
-        $driver = SQLiteDriver::create(new SQLiteDriverConfig(queryCache: false));
+        $driver = SQLiteDriver::create(new SQLiteDriverConfig(queryCache: $queryCache));
         $ids = (new SelectQuery())->from('users')->columns(['id'])->withDriver($driver);
         $query = (new SelectQuery())->from('entries')->where('user_id', 'in', $ids)->withDriver($driver, 'app_');
 
