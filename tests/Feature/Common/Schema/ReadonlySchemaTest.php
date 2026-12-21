@@ -38,12 +38,23 @@ final class ReadonlySchemaTest extends DatabaseTestCase
         $handler = $this->readonly->getDriver()->getSchemaHandler();
 
         Assert::instanceOf($handler, ReadonlyHandler::class);
-        // Postgres lists tables qualified with their schema.
-        $tables = \array_map(static fn(string $name): string => \substr(\strrchr('.' . $name, '.'), 1), $handler->getTableNames());
-        Assert::contains($tables, 'ro_items');
+        Assert::contains(self::unqualified($handler->getTableNames()), 'ro_items');
         Assert::true($handler->hasTable('ro_items'));
         Assert::false($handler->hasTable('ro_missing'));
         Assert::array(\array_keys($handler->getSchema('ro_items')->getColumns()))->sameElementsAs(['id', 'value']);
+    }
+
+    public function prefixedDatabaseListsOnlyItsTables(): void
+    {
+        $this->readonly->execute('DROP TABLE IF EXISTS plain_items');
+        $this->readonly->execute('CREATE TABLE plain_items (id INTEGER NOT NULL PRIMARY KEY)');
+        $prefixed = $this->readonly->withPrefix('ro_');
+
+        $tables = \array_map(static fn($table): string => $table->getName(), $prefixed->getTables());
+        Assert::array(self::unqualified($tables))->sameElementsAs(['items']);
+        Assert::array(self::unqualified(\array_keys($prefixed->getSchemas())))->sameElementsAs(['items']);
+        Assert::true($prefixed->hasTable('items'));
+        Assert::false($prefixed->hasTable('plain_items'));
     }
 
     public function savingAlteredSchemaKeepsTheTable(): void
@@ -129,6 +140,17 @@ final class ReadonlySchemaTest extends DatabaseTestCase
         Assert::instanceOf($handler, ReadonlyHandler::class);
         Assert::true($handler->hasTable('ro_items'));
         Assert::false($handler->hasTable('ro_cloned'));
+    }
+
+    /**
+     * Postgres lists tables qualified with their schema.
+     *
+     * @param list<string> $names
+     * @return list<string>
+     */
+    private static function unqualified(array $names): array
+    {
+        return \array_map(static fn(string $name): string => \substr(\strrchr('.' . $name, '.'), 1), $names);
     }
 
     /**
