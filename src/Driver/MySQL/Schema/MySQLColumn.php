@@ -18,6 +18,7 @@ use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Schema\AbstractColumn;
 use Cycle\Database\Schema\Attribute\ColumnAttribute;
+use Testo\Inline\TestInline;
 
 /**
  * Attention! You can use only one timestamp or datetime with DATETIME_NOW setting! Thought, it will
@@ -528,6 +529,15 @@ class MySQLColumn extends AbstractColumn
      *
      * @return list<string>
      */
+    #[TestInline(["enum('a','b')"], ['a', 'b'])]
+    #[TestInline(["enum('a,b','c)d','it''s')"], ['a,b', 'c)d', "it's"])]
+    #[TestInline(["set('x','(y)')"], ['x', '(y)'])]
+    #[TestInline(["enum('','a b','A')"], ['', 'a b', 'A'])]
+    #[TestInline(["enum('''')"], ["'"])]
+    #[TestInline(["enum(')')"], [')'])]
+    #[TestInline(['varchar'], [])]
+    // Fails until backslash escapes are decoded: MySQL reports `\` as `\\` and a newline as `\n`.
+    // #[TestInline(["enum('a\\\\b','x\\ny')"], ['a\\b', "x\ny"])]
     private static function parseEnumValues(string $type): array
     {
         $start = \strpos($type, '(');
