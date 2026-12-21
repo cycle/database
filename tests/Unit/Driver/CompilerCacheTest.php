@@ -12,8 +12,10 @@ use Cycle\Database\Driver\CompilerCache;
 use Cycle\Database\Driver\DriverInterface;
 use Cycle\Database\Driver\Postgres\PostgresCompiler;
 use Cycle\Database\Driver\Postgres\PostgresDriver;
+use Cycle\Database\Driver\Postgres\PostgresOnConflict;
 use Cycle\Database\Driver\SQLite\SQLiteCompiler;
 use Cycle\Database\Driver\SQLite\SQLiteDriver;
+use Cycle\Database\Driver\SQLite\SQLiteOnConflict;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Injection\Parameter;
@@ -59,6 +61,39 @@ final class CompilerCacheTest
                 $db('')->insert('t')->values(['x' => 1])
                     ->onConflict(OnConflict::target('x')->doUpdate(['y' => 3]))
                     ->returning(new Fragment('? AS z', 5)),
+            ],
+        ];
+        yield 'upsert with parameters in the predicate, the update and returning' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(SQLiteOnConflict::target('x')->targetWhere('y', '>', 2)->doUpdate(['y' => new Fragment('? + 1', 3)]))
+                    ->returning(new Fragment('? AS z', 4)),
+                $db('')->insert('t')->values(['x' => 5])
+                    ->onConflict(SQLiteOnConflict::target('x')->targetWhere('y', '>', 6)->doUpdate(['y' => new Fragment('? + 1', 7)]))
+                    ->returning(new Fragment('? AS z', 8)),
+            ],
+        ];
+        // The names below spell parts of the cache key, so the hashes differ only by their separators.
+        yield 'insert returning a column named like an upsert' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])->onConflict(SQLiteOnConflict::target('x')->doUpdate(['y' => 2])),
+                $db('')->insert('t')->values(['x' => 1])->returning('P?_ocTxAUpdateUMy='),
+            ],
+        ];
+        yield 'upsert predicate named like a returning column' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(SQLiteOnConflict::target('x')->targetWhere(new Fragment('xP?ANDy'))),
+                $db('')->insert('t')->values(['x' => 1])->returning('P?ANDx')
+                    ->onConflict(SQLiteOnConflict::target('x')->targetWhere(new Fragment('y'))),
+            ],
+        ];
+        yield 'upsert predicate named like a conflict target' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(SQLiteOnConflict::target('z')->targetWhere(new Fragment('yTx_'))),
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(SQLiteOnConflict::target('x', 'Tz')->targetWhere(new Fragment('y'))),
             ],
         ];
         yield 'insert into the same table under another prefix' => [
@@ -119,6 +154,36 @@ final class CompilerCacheTest
 
     public function postgresSequences(): iterable
     {
+        yield 'insert with parameters in returning' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])->returning(new Fragment('? AS y', 5)),
+                $db('')->insert('t')->values(['x' => 2])->returning(new Fragment('? AS y', 6)),
+            ],
+        ];
+        yield 'upsert with parameters in the predicate, the update and returning' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(PostgresOnConflict::target('x')->targetWhere('y', '>', 2)->doUpdate(['y' => new Fragment('? + 1', 3)]))
+                    ->returning(new Fragment('? AS z', 4)),
+                $db('')->insert('t')->values(['x' => 5])
+                    ->onConflict(PostgresOnConflict::target('x')->targetWhere('y', '>', 6)->doUpdate(['y' => new Fragment('? + 1', 7)]))
+                    ->returning(new Fragment('? AS z', 8)),
+            ],
+        ];
+        yield 'upsert doing nothing with parameters in the predicate and returning' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(PostgresOnConflict::target('x')->targetWhere('y', '>', 2)->doNothing())
+                    ->returning(new Fragment('? AS z', 4)),
+            ],
+        ];
+        yield 'upsert on a constraint with parameters in the update and returning' => [
+            static fn(\Closure $db): array => [
+                $db('')->insert('t')->values(['x' => 1])
+                    ->onConflict(PostgresOnConflict::onConstraint('t_x_key')->doUpdate(['y' => new Fragment('? + 1', 3)]))
+                    ->returning(new Fragment('? AS z', 4)),
+            ],
+        ];
         yield 'distinct on another column' => [
             static fn(\Closure $db): array => [
                 $db('')->select()->from('t')->distinctOn('a'),
