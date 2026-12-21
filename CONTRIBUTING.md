@@ -56,7 +56,7 @@ Tests live in `tests/`: `Unit/` needs no database, `Feature/Common/` runs on eve
 1. Fork the repository on GitHub.
 2. Create a new branch on your fork for your feature, fix, or update.
 3. Make your changes, commit, and push them to your branch.
-4. Submit a pull request to the `master` branch of the original repository.
+4. Submit a pull request to the `2.x` branch of the original repository.
 
 Please ensure that each pull request focuses on a single feature, fix, or update to maintain clarity and ease of review. 
 
@@ -65,7 +65,7 @@ Please ensure that each pull request focuses on a single feature, fix, or update
 ## 📝 Contribution Checklist
 
 - **Tests:** Your PR should include tests that cover your changes.
-- **Code Quality:** Run `make lint` to ensure your code follows our coding standards and `make lint-psalm` for static analysis with [Psalm](https://psalm.dev).
+- **Code Quality:** Run `composer cs:fix` to ensure your code follows our coding standards and `composer psalm` for static analysis with [Psalm](https://psalm.dev).
 - **Documentation:** Update the documentation to reflect your changes or additions.
 
 <br>
@@ -95,7 +95,7 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0
 
 ## 🔒 Reporting Security Vulnerabilities
 
-If you discover a security vulnerability, please report it to us immediately via email at [team@spiralscout.com](mailto:team@spiralscout.com). We take security seriously and will promptly address any issues.
+If you discover a security vulnerability, report it privately via [GitHub Private Vulnerability Reporting](https://github.com/cycle/database/security/advisories/new), never in public issues. See the [security policy](https://github.com/cycle/.github/blob/main/.github/SECURITY.md).
 
 <br>
 
