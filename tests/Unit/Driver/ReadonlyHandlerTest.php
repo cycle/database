@@ -13,6 +13,16 @@ use Testo\Test;
 #[Test]
 final class ReadonlyHandlerTest
 {
+    public function testGetTableNamesRespectsPrefix(): void
+    {
+        $parent = \Mockery::mock(HandlerInterface::class);
+        $parent->shouldReceive('getTableNames')->with('pre_')->andReturn(['pre_users']);
+
+        $handler = new ReadonlyHandler($parent);
+
+        Assert::same($handler->getTableNames('pre_'), ['pre_users']);
+    }
+
     /**
      * When the wrapped handler does not implement BulkSchemaProviderInterface (e.g. a third-party
      * handler), getSchemas() must still work by falling back to a per-table getSchema() loop rather
