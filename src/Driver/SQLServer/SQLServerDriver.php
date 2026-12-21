@@ -145,6 +145,9 @@ class SQLServerDriver extends Driver implements CursorInterface
 
     /**
      * Bind parameters into statement. SQLServer need encoding to be specified for binary parameters.
+     *
+     * @param \PDOStatement<*>|PDOStatementInterface $statement
+     * @return \PDOStatement<*>|PDOStatementInterface
      */
     protected function bindParameters(
         \PDOStatement|PDOStatementInterface $statement,
