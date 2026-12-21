@@ -7,12 +7,26 @@ namespace Cycle\Database\Tests\Unit\Driver;
 use Cycle\Database\Driver\Quoter;
 use Cycle\Database\Exception\CompilerException;
 use Testo\Assert;
+use Testo\Data\DataProvider;
 use Testo\Expect;
 use Testo\Test;
 
 #[Test]
 final class QuoterTest
 {
+    public static function quotedIdentifierProvider(): iterable
+    {
+        yield 'double quote' => ['""', 'a"b.c', '"a""b"."c"'];
+        yield 'backtick' => ['``', 'a`b.c', '`a``b`.`c`'];
+        yield 'brackets' => ['[]', 'a[b]c.d', '[a[b]]c].[d]'];
+        yield 'opening bracket' => ['[]', 'a[b', '[a[b]'];
+        yield 'closing bracket' => ['[]', 'a]b', '[a]]b]'];
+        yield 'backtick in double quotes' => ['""', 'a`b', '"a`b"'];
+        yield 'double quote in backticks' => ['``', 'a"b', '`a"b`'];
+        yield 'consecutive quotes' => ['""', 'a""b', '"a""""b"'];
+        yield 'quote only' => ['""', '"', '""""'];
+    }
+
     public function testPrefixless(): void
     {
         $quoter = $this->makeQuoter();
@@ -232,11 +246,18 @@ final class QuoterTest
         Assert::equals($quoter->quote('table_name AS table_name', true), '[p_table_name] AS [table_name]');
     }
 
-    public function testEscapesQuotesInsideAnIdentifier(): void
+    #[DataProvider('quotedIdentifierProvider')]
+    public function testEscapesQuotesInsideAnIdentifier(string $quotes, string $identifier, string $expected): void
     {
-        Assert::same($this->makeQuoter()->identifier('a"b.c'), '"a""b"."c"');
-        Assert::same($this->makeQuoter('', '``')->identifier('a`b.c'), '`a``b`.`c`');
-        Assert::same($this->makeQuoter('', '[]')->identifier('a[b]c.d'), '[a[[b]]c].[d]');
+        Assert::same($this->makeQuoter('', $quotes)->identifier($identifier), $expected);
+    }
+
+    public function testEscapesQuotesInsidePrefixedTableAndAlias(): void
+    {
+        Assert::same($this->makeQuoter('p_')->quote('u"x AS a"y', true), '"p_u""x" AS "a""y"');
+        Assert::same($this->makeQuoter('p_')->quote('u"x.c"y'), '"p_u""x"."c""y"');
+        Assert::same($this->makeQuoter('p]_', '[]')->quote('u[x AS a]y', true), '[p]]_u[x] AS [a]]y]');
+        Assert::same($this->makeQuoter('p]_', '[]')->quote('u]x.c[y'), '[p]]_u]]x].[c[y]');
     }
 
     public function testDoesNotPrefixAPrefixedTableTwice(): void
