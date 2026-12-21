@@ -79,6 +79,7 @@
     },
     "autoload-dev": {
         "psr-4": {
+            "Cycle\\Database\\Benchmarks\\": "benchmarks/",
             "Cycle\\Database\\Tests\\": "tests/"
         }
     },
@@ -123,6 +124,10 @@
         "psalm": "psalm -c vendor-bin/psalm/psalm.xml",
         "psalm:baseline": "psalm -c vendor-bin/psalm/psalm.xml --set-baseline=vendor-bin/psalm/psalm-baseline.xml",
         "psalm:ci": "psalm -c vendor-bin/psalm/psalm.xml --output-format=github --shepherd --show-info=false --stats --threads=4",
+        "tally": [
+            "Composer\\Config::disableProcessTimeout",
+            "tally run"
+        ],
         "test": "testo",
         "test:mysql": "testo --suite=Feature/MySQL --suite=Regression/MySQL",
         "test:new-case": "cycle-testing new-case --template=database",
@@ -135,6 +140,7 @@
         "infect": "Run mutation testing with Infection on the Unit and SQLite suites",
         "infect:ci": "Run mutation testing in CI, failing below the minimum MSI",
         "infect:ci-diff": "Run mutation testing in CI on the lines a pull request changes",
+        "tally": "Count the instructions of the benchmarks with Tally (Linux only) and compare them with the expected numbers taken from CI",
         "test:new-case": "Create a regression case for an issue: composer test:new-case -- <issue>"
     }
 }
