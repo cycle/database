@@ -162,17 +162,26 @@ class MySQLHandler extends Handler
     #[\Override]
     protected function createColumns(AbstractTable $table, ComparatorInterface $comparator): void
     {
-        foreach ($comparator->addedColumns() as $column) {
-            $this->assertValid($column);
-
-            // MySQL rejects an AUTO_INCREMENT column without a key, so its index is added in the same statement.
-            $statement = "ALTER TABLE {$this->identify($table)} ADD COLUMN {$column->sqlStatement($this->getDriver())}";
-            foreach ($this->autoIncrementIndexes($table, [$column], $comparator->addedIndexes()) as $index) {
-                $statement .= ", ADD {$index->sqlStatement($this->getDriver(), false)}";
-            }
-
-            $this->run($statement);
+        $columns = $comparator->addedColumns();
+        // Checked before any column is added: DDL in MySQL is not transactional.
+        $indexes = $this->autoIncrementIndexes($table, $columns, $comparator->addedIndexes());
+        if ($indexes === []) {
+            parent::createColumns($table, $comparator);
+            return;
         }
+
+        // MySQL rejects an AUTO_INCREMENT column without a key, and the key may cover other new columns,
+        // so the columns and the key are added in one statement.
+        $parts = [];
+        foreach ($columns as $column) {
+            $this->assertValid($column);
+            $parts[] = "ADD COLUMN {$column->sqlStatement($this->getDriver())}";
+        }
+        foreach ($indexes as $index) {
+            $parts[] = "ADD {$index->sqlStatement($this->getDriver(), false)}";
+        }
+
+        $this->run("ALTER TABLE {$this->identify($table)} " . \implode(', ', $parts));
     }
 
     #[\Override]
@@ -187,14 +196,16 @@ class MySQLHandler extends Handler
     }
 
     /**
-     * Indexes covering AUTO_INCREMENT columns that do not lead the primary key.
+     * Indexes led by AUTO_INCREMENT columns that do not lead the primary key.
+     *
+     * InnoDB requires an AUTO_INCREMENT column to be the first column of some key.
      *
      * @param AbstractColumn[]|null $columns Columns to check, all table columns by default.
      * @param AbstractIndex[]|null $indexes Indexes to search, all table indexes by default.
      *
      * @return list<AbstractIndex>
      *
-     * @throws SchemaException When such a column is neither in the primary key nor in an index.
+     * @throws SchemaException When such a column leads neither the primary key nor an index.
      */
     protected function autoIncrementIndexes(
         AbstractTable $table,
@@ -213,16 +224,16 @@ class MySQLHandler extends Handler
                 continue;
             }
 
-            $found = \in_array($column->getName(), $primaryKeys, true);
+            $found = false;
             foreach ($indexes as $index) {
-                if (\in_array($column->getName(), $index->getColumns(), true)) {
+                if (($index->getColumns()[0] ?? null) === $column->getName()) {
                     $found = true;
                     \in_array($index, $result, true) or $result[] = $index;
                 }
             }
 
             $found or throw new SchemaException(\sprintf(
-                'AUTO_INCREMENT column `%s` of table `%s` must be in the primary key or in an index',
+                'AUTO_INCREMENT column `%s` of table `%s` must be the first column of the primary key or of an index',
                 $column->getName(),
                 $table->getFullName(),
             ));

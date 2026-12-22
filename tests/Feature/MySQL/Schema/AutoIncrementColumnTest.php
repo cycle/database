@@ -27,6 +27,12 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
         yield 'index' => [false];
     }
 
+    public static function notLeadingKeyProvider(): iterable
+    {
+        yield 'index' => [['id'], ['title', 'number']];
+        yield 'primary key' => [['id', 'number'], null];
+    }
+
     #[Test]
     public function testAutoIncrementColumnIsNotAddedToPrimaryKey(): void
     {
@@ -151,7 +157,73 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
         $schema->save();
 
         $schema = $this->schema('auto_increment');
+        $schema->string('note')->nullable(true);
         $schema->integer('number', autoIncrement: true)->nullable(false);
+
+        try {
+            $schema->save();
+            Assert::fail('SchemaException expected');
+        } catch (SchemaException $e) {
+            Assert::string($e->getMessage())->contains('`number`');
+        }
+
+        $saved = $this->schema('auto_increment');
+        Assert::false($saved->hasColumn('number'));
+        Assert::false($saved->hasColumn('note'));
+    }
+
+    #[Test]
+    public function testAddAutoIncrementColumnWithCompositeIndexOverAnotherNewColumn(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->integer('tenant')->nullable(false)->defaultValue(0);
+        $schema->index(['number', 'tenant']);
+        $schema->save();
+
+        SchemaAssert::sameAsInDb($schema);
+        Assert::true($this->schema('auto_increment')->hasIndex(['number', 'tenant']));
+    }
+
+    /**
+     * @param list<non-empty-string> $primaryKeys
+     * @param list<non-empty-string>|null $index
+     */
+    #[Test]
+    #[DataProvider('notLeadingKeyProvider')]
+    public function testCreateTableWithAutoIncrementColumnNotLeadingAnyKeyThrowsException(
+        array $primaryKeys,
+        ?array $index,
+    ): void {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->string('title')->nullable(false);
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->setPrimaryKeys($primaryKeys);
+        $index === null or $schema->index($index);
+
+        Expect::exception(SchemaException::class)->withMessageContaining('`number`');
+
+        $schema->save();
+    }
+
+    #[Test]
+    public function testAddAutoIncrementColumnNotLeadingIndexThrowsException(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->string('title')->nullable(false);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->index(['title', 'number']);
 
         try {
             $schema->save();
