@@ -3425,17 +3425,6 @@
       <code><![CDATA[$this->booleanToToken($boolean)]]></code>
       <code><![CDATA[$this->booleanToToken($boolean)]]></code>
     </ArgumentTypeCoercion>
-    <MixedArgument>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-      <code><![CDATA[$nested]]></code>
-    </MixedArgument>
     <MixedArgumentTypeCoercion>
       <code><![CDATA[$key]]></code>
       <code><![CDATA[$key]]></code>
@@ -3451,7 +3440,6 @@
       <code><![CDATA[$complex]]></code>
       <code><![CDATA[$name]]></code>
       <code><![CDATA[$name]]></code>
-      <code><![CDATA[$nested]]></code>
       <code><![CDATA[$operator]]></code>
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
