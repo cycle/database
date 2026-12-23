@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.24.1](https://github.com/cycle/database/compare/2.24.0...2.24.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **driver:** bind cached RETURNING parameters after values and conflict updates ([f81835f](https://github.com/cycle/database/commit/f81835fd20c3b3bcc54b639c101e2c2432a3daf5))
+* **driver:** escape only the closing delimiter inside quoted identifiers ([#328](https://github.com/cycle/database/issues/328)) ([c385e49](https://github.com/cycle/database/commit/c385e492b88d68294e243c398ce505a1b22e0d1d)), refs [#299](https://github.com/cycle/database/issues/299)
+* **driver:** respect table prefixes in readonly schema listings ([#326](https://github.com/cycle/database/issues/326)) ([cbd094d](https://github.com/cycle/database/commit/cbd094d194f2593bd21ba5d9d7c3a2892c529037))
+* **MySQL:** read enum and set values with commas, parentheses or quotes ([24dc07f](https://github.com/cycle/database/commit/24dc07f616dfced443f2149bd3df299997ab1e76))
+* **Postgres:** resolve the primary key sequence of any schema, quoted name or identity column ([#340](https://github.com/cycle/database/issues/340)) ([f0872ab](https://github.com/cycle/database/commit/f0872ab0bd577b0fbc43d332939233f5ee4338bf)), refs [#305](https://github.com/cycle/database/issues/305)
+* **Postgres:** resolve the sequence of a serial primary key ([#329](https://github.com/cycle/database/issues/329)) ([67bd168](https://github.com/cycle/database/commit/67bd168da88affbe117cd312f2c0d5a00416a0a3)), refs [#305](https://github.com/cycle/database/issues/305)
+* **Postgres:** treat JSON array index 0 as an index ([#324](https://github.com/cycle/database/issues/324)) ([f0df4d0](https://github.com/cycle/database/commit/f0df4d0e9153727bcb28bc48111b5947091e8a24))
+* **Query:** accept only known operators as keys of the array where syntax ([#332](https://github.com/cycle/database/issues/332)) ([acc535d](https://github.com/cycle/database/commit/acc535dfa0b9e4e23d3578f7fa1c5deb13cbcdc0))
+* **query:** compile standalone queries without an explicit table prefix ([#325](https://github.com/cycle/database/issues/325)) ([d5d815d](https://github.com/cycle/database/commit/d5d815d88e814c704607fc7adbf436250eb8f2c6))
+
+
+### Documentation
+
+* drop the public issue step from the security policy ([69ec5d7](https://github.com/cycle/database/commit/69ec5d7660de71a3ef40b0cbf86f174fa500e8d8))
+* point the Codecov badge at the 2.x tree and align the Stryker badge style ([#337](https://github.com/cycle/database/issues/337)) ([4efc749](https://github.com/cycle/database/commit/4efc7490b692c250d3f5f57378138b9abe40cd4d))
+
+
+### Code Refactoring
+
+* **MySQL:** match enum values over the whole column type ([8e3359d](https://github.com/cycle/database/commit/8e3359decb5ba6339294a7d479f1f499482ddbbc))
+
 ## [2.24.0](https://github.com/cycle/database/compare/2.23.5...2.24.0) (2026-11-21)
 
 
