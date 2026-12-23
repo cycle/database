@@ -123,6 +123,40 @@ final class WhereTest
         Assert::same($rejected, \count($builds));
     }
 
+    public function rejectsAnEmptyArrayOfConditionsForAColumn(): void
+    {
+        $builds = [
+            fn() => $this->db->select()->from('t')->where(['a' => []]),
+            fn() => $this->db->select()->from('t')->where(['b' => 1, 'a' => []]),
+            fn() => $this->db->select()->from('t')->orWhere(['a' => []]),
+            fn() => $this->db->select()->from('t')->where(['@or' => [['a' => []], ['b' => 2]]]),
+            fn() => $this->db->select()->from('t')->having(['a' => []]),
+            fn() => $this->db->select()->from('t')->join('LEFT', 'u')->on(['a' => []]),
+            fn() => $this->db->update('t', ['a' => 1])->where(['a' => []]),
+            fn() => $this->db->delete('t')->where(['a' => []]),
+            fn() => $this->db->delete('t', ['a' => []]),
+        ];
+
+        $rejected = 0;
+        foreach ($builds as $build) {
+            try {
+                $build();
+            } catch (BuilderException $e) {
+                Assert::same($e->getMessage(), 'Empty array of conditions for column `a`');
+                ++$rejected;
+            }
+        }
+
+        Assert::same($rejected, \count($builds));
+    }
+
+    public function keepsAnEmptyWhereArrayAsNoCondition(): void
+    {
+        $query = $this->db->select()->from('t')->where([]);
+
+        Assert::same($query->sqlStatement(), "SELECT *\nFROM \"t\"");
+    }
+
     public function rejectsANonStringOperatorBeforeTwoValues(): never
     {
         Expect::exception(BuilderException::class)->withMessage('Invalid operator type, string expected');

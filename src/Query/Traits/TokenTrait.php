@@ -210,6 +210,12 @@ trait TokenTrait
                 continue;
             }
 
+            // An empty group compiles to nothing, which would drop the condition silently.
+            $value === [] and throw new BuilderException(\sprintf(
+                'Empty array of conditions for column `%s`',
+                $key,
+            ));
+
             if (\count($value) === 1) {
                 $this->pushCondition(
                     $boolean,
