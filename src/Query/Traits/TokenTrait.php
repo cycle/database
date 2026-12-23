@@ -183,9 +183,19 @@ trait TokenTrait
                 $token === CompilerInterface::TOKEN_AND_NOT ||
                 $token === CompilerInterface::TOKEN_OR_NOT
             ) {
+                (!\is_array($value) || $value === []) and throw new BuilderException(\sprintf(
+                    'Group `%s` expects a non-empty array of conditions',
+                    $key,
+                ));
+
                 $tokens[] = [$boolean, '('];
 
                 foreach ($value as $nested) {
+                    (!\is_array($nested) || $nested === []) and throw new BuilderException(\sprintf(
+                        'Group `%s` expects every member to be a non-empty array of conditions',
+                        $key,
+                    ));
+
                     if (\count($nested) === 1) {
                         $this->flattenWhere($token, $nested, $tokens, $wrapper);
                         continue;
@@ -210,7 +220,7 @@ trait TokenTrait
                 continue;
             }
 
-            // An empty group compiles to nothing, which would drop the condition silently.
+            // An empty group is not a valid condition.
             $value === [] and throw new BuilderException(\sprintf(
                 'Empty array of conditions for column `%s`',
                 $key,
