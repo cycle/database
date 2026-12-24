@@ -16,7 +16,7 @@ use Testo\Test;
 /**
  * Add exception versions in a future versions.
  */
-#[ExceptDriver(Driver::MySQL, Driver::Postgres)]
+#[ExceptDriver(Driver::MySQL, Driver::MariaDB, Driver::Postgres)]
 class ExceptionsTest extends DatabaseTestCase
 {
     #[Test]

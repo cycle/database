@@ -18,7 +18,7 @@ use Testo\Test;
  *       - decimal, invalid value
  *       - string, too long default value
  */
-#[ExceptDriver(Driver::MySQL, Driver::Postgres)]
+#[ExceptDriver(Driver::MySQL, Driver::MariaDB, Driver::Postgres)]
 class DefaultValueTest extends DatabaseTestCase
 {
     #[Test]
@@ -344,6 +344,8 @@ class DefaultValueTest extends DatabaseTestCase
     }
 
     #[Test]
+    // MariaDB keeps JSON as longtext with a json_valid() check, and the column is reflected as longtext.
+    #[ExceptDriver(Driver::MariaDB)]
     public function testJsonDefaultValueNull(): void
     {
         $schema = $this->schema('table');

@@ -10,7 +10,7 @@ use Cycle\Testing\Database\Driver;
 use Testo\Expect;
 use Testo\Test;
 
-#[OnlyDriver(Driver::MySQL)]
+#[OnlyDriver(Driver::MySQL, Driver::MariaDB)]
 final class IndexesTest extends CommonClass
 {
     #[Test]

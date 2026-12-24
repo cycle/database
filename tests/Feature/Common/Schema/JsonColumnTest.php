@@ -15,9 +15,10 @@ final class JsonColumnTest extends DatabaseTestCase
 {
     /**
      * SQLite stores JSON as `text` and SQLServer as `varchar`: there the length can be changed.
+     * MariaDB keeps it as `longtext` with a `json_valid()` check, and the column is reflected as `longtext`.
      */
     #[Test]
-    #[ExceptDriver(Driver::SQLite, Driver::SQLServer)]
+    #[ExceptDriver(Driver::SQLite, Driver::SQLServer, Driver::MariaDB)]
     public function testColumnSizeIsIgnored(): void
     {
         $schema = $this->schema('table');

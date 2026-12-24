@@ -45,7 +45,8 @@ To set up a local development environment for testing:
     ```
 
     `composer test:mysql`, `test:postgres` and `test:sqlserver` run one server driver;
-    `composer db:down` stops the databases.
+    MariaDB is opt-in: `composer db:up -- mariadb`, then `composer test:mariadb`, which runs
+    `Feature/Common/` and `Feature/MySQL/` against it. `composer db:down` stops the databases.
 
 Tests live in `tests/`: `Unit/` needs no database, `Feature/Common/` runs on every driver and
 `Feature/<Driver>/` on one driver only. To reproduce a reported issue, generate a case:

@@ -13,7 +13,7 @@ use Testo\Assert;
 use Testo\Expect;
 use Testo\Test;
 
-#[ExceptDriver(Driver::MySQL, Driver::Postgres)]
+#[ExceptDriver(Driver::MySQL, Driver::MariaDB, Driver::Postgres)]
 class CreateTableTest extends DatabaseTestCase
 {
     #[Test]

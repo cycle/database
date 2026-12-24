@@ -18,7 +18,7 @@ use Cycle\Testing\Database\Driver;
 use Testo\Assert;
 use Testo\Test;
 
-#[ExceptDriver(Driver::MySQL, Driver::SQLServer)]
+#[ExceptDriver(Driver::MySQL, Driver::MariaDB, Driver::SQLServer)]
 class BuildersAccessTest extends DatabaseTestCase
 {
     #[Test]

@@ -9,7 +9,9 @@ use Cycle\Database\Exception\DBALException;
 use Cycle\Database\Exception\SchemaException;
 use Cycle\Database\Schema\Reflector;
 use Cycle\Testing\Database\Assert\SchemaAssert;
+use Cycle\Testing\Database\Attribute\ExceptDriver;
 use Cycle\Testing\Database\DatabaseTestCase;
+use Cycle\Testing\Database\Driver;
 use Testo\Assert;
 use Testo\Data\DataProvider;
 use Testo\Expect;
@@ -205,6 +207,8 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
     }
 
     #[Test]
+    // The MariaDB image has no BLACKHOLE storage engine.
+    #[ExceptDriver(Driver::MariaDB)]
     public function testBlackholeTableAcceptsAutoIncrementColumnNotFirstInPrimaryKey(): void
     {
         $schema = $this->schema('auto_increment');

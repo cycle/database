@@ -183,7 +183,7 @@ final class TransactionsTest extends DatabaseTestCase
     }
 
     #[Test]
-    #[ExceptDriver(Driver::MySQL)]
+    #[ExceptDriver(Driver::MySQL, Driver::MariaDB)]
     public function testRollbackDDLChanges(): void
     {
         // Creating a new table with primary field

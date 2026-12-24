@@ -12,7 +12,7 @@ use Testo\Assert;
 use Testo\Expect;
 use Testo\Test;
 
-#[OnlyDriver(Driver::MySQL)]
+#[OnlyDriver(Driver::MySQL, Driver::MariaDB)]
 final class DriverTest extends CommonClass
 {
     #[Test]

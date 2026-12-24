@@ -9,7 +9,9 @@ use Cycle\Database\Driver\Handler;
 use Cycle\Database\Exception\CompilerException;
 use Cycle\Database\Query\InsertQuery;
 use Cycle\Database\Query\OnConflict;
+use Cycle\Testing\Database\Attribute\ExceptDriver;
 use Cycle\Testing\Database\DatabaseTestCase;
+use Cycle\Testing\Database\Driver;
 use Testo\Assert;
 use Testo\Expect;
 use Testo\Test;
@@ -73,6 +75,8 @@ abstract class UpsertQueryTest extends DatabaseTestCase
     // --- Runtime (execution against a live database) ---
 
     #[Test]
+    // MariaDB has no row alias in ON DUPLICATE KEY UPDATE (MySQL 8.0.19+), which the MySQL driver compiles to.
+    #[ExceptDriver(Driver::MariaDB)]
     public function testRuntimeDoUpdateUpdatesExistingRow(): void
     {
         $this->makeUpsertUsersTable();
@@ -89,6 +93,7 @@ abstract class UpsertQueryTest extends DatabaseTestCase
     }
 
     #[Test]
+    #[ExceptDriver(Driver::MariaDB)]
     public function testRuntimeDoUpdateSelectiveColumns(): void
     {
         $this->makeUpsertUsersTable();
@@ -123,6 +128,7 @@ abstract class UpsertQueryTest extends DatabaseTestCase
     }
 
     #[Test]
+    #[ExceptDriver(Driver::MariaDB)]
     public function testRuntimeInsertsWhenNoConflict(): void
     {
         $this->makeUpsertUsersTable();

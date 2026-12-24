@@ -14,7 +14,7 @@ use Cycle\Testing\Database\Driver;
 use Testo\Assert;
 use Testo\Test;
 
-#[ExceptDriver(Driver::MySQL)]
+#[ExceptDriver(Driver::MySQL, Driver::MariaDB)]
 class IndexesTest extends DatabaseTestCase
 {
     #[Test]
