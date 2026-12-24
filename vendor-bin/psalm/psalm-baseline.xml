@@ -125,9 +125,9 @@
     <MixedAssignment>
       <code><![CDATA[$value]]></code>
     </MixedAssignment>
-    <NoValue>
+    <NoValueGivenDocblockType>
       <code><![CDATA[$key]]></code>
-    </NoValue>
+    </NoValueGivenDocblockType>
     <RedundantConditionGivenDocblockType>
       <code><![CDATA[$this->dsnValueToString($value)]]></code>
     </RedundantConditionGivenDocblockType>
@@ -1732,8 +1732,10 @@
             \in_array($this->getAbstractType(), self::SERIAL_TYPES, true)
             && $initial->getDefaultValue() != $this->getDefaultValue()
         )]]></code>
-      <code><![CDATA[(int) $this->size]]></code>
     </RedundantCast>
+    <RedundantCastGivenDocblockType>
+      <code><![CDATA[(int) $this->size]]></code>
+    </RedundantCastGivenDocblockType>
     <UndefinedInterfaceMethod>
       <code><![CDATA[identifier]]></code>
       <code><![CDATA[identifier]]></code>
@@ -2387,9 +2389,9 @@
       <code><![CDATA[$schema['object_id']]]></code>
       <code><![CDATA[$schema['object_id']]]></code>
     </PossiblyUndefinedStringArrayOffset>
-    <RedundantCast>
+    <RedundantCastGivenDocblockType>
       <code><![CDATA[(int) $this->size]]></code>
-    </RedundantCast>
+    </RedundantCastGivenDocblockType>
     <RiskyTruthyFalsyComparison>
       <code><![CDATA[\preg_match_all(
                     '/' . $name . '=[\']?([^\']+)[\']?/i',

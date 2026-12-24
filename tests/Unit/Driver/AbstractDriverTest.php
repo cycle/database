@@ -12,6 +12,7 @@ use Cycle\Database\Driver\DriverInterface;
 use Cycle\Database\Driver\HandlerInterface;
 use Cycle\Database\Driver\PDOInterface;
 use Cycle\Database\Driver\PDOStatementInterface;
+use Cycle\Database\Exception\DriverException;
 use Cycle\Database\Exception\StatementException;
 use Cycle\Database\Query\BuilderInterface;
 use Cycle\Database\StatementInterface;
@@ -366,6 +367,34 @@ final class AbstractDriverTest
         $driver = StubDriver::make(pdo: $pdo);
 
         Assert::same($driver->quote(FooBarEnum::FOO), "'foo'");
+    }
+
+    public function testRefusesAValueThePdoCannotQuote(): never
+    {
+        $pdo = m::mock(PDOInterface::class);
+        $pdo->shouldReceive('quote')->once()->andReturn(false);
+        $driver = StubDriver::make(pdo: $pdo);
+
+        Expect::exception(DriverException::class)->withMessage('The PDO driver does not support quoting.');
+
+        $driver->quote('foo');
+    }
+
+    public function testRefusesAStatementThePdoCannotPrepareAndDoesNotCacheIt(): void
+    {
+        $pdo = m::mock(PDOInterface::class);
+        $pdo->shouldReceive('prepare')->twice()->andReturn(false);
+        $driver = ConnectionLossDriver::make(config: new SQLiteDriverConfig(queryCache: true), pdo: $pdo);
+
+        for ($i = 0; $i < 2; ++$i) {
+            try {
+                $driver->query('SELECT 1');
+                Assert::fail('A failed prepare must be thrown.');
+            } catch (StatementException $e) {
+                Assert::instanceOf($e->getPrevious(), DriverException::class);
+                Assert::same($e->getMessage(), 'Unable to prepare the statement.');
+            }
+        }
     }
 
     public function testRefusesToConnectWithoutAPdoConnectionConfig(): never
