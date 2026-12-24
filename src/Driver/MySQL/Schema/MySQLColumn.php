@@ -47,6 +47,12 @@ class MySQLColumn extends AbstractColumn
     protected const INTEGER_TYPES = ['tinyint', 'smallint', 'mediumint', 'int', 'bigint'];
     protected const STRING_TYPES = ['varchar', 'char', 'text', 'tinytext', 'mediumtext', 'longtext', 'enum', 'set'];
 
+    /**
+     * Spellings of the current timestamp, with or without the fractional seconds precision,
+     * optionally wrapped in parentheses as an expression default.
+     */
+    private const CURRENT_TIMESTAMP_PATTERN = '/^\s*(\(\s*)?(?:(?:current_timestamp|localtime|localtimestamp)(?:\s*\(\s*\d*\s*\))?|now\s*\(\s*\d*\s*\))(?(1)\s*\))\s*$/iD';
+
     protected array $mapping = [
         //Primary sequences
         'primary'     => [
@@ -499,6 +505,27 @@ class MySQLColumn extends AbstractColumn
         return $this->comment;
     }
 
+    #[\Override]
+    public function getDefaultValue(): mixed
+    {
+        // A raw Fragment('CURRENT_TIMESTAMP(6)') or Expression('now()') is DATETIME_NOW: it gets the column's
+        // precision when rendered and equals the reflected default when compared.
+        if ($this->defaultValue instanceof FragmentInterface && \in_array($this->type, ['date', 'time', 'datetime', 'timestamp'], true)) {
+            $tokens = $this->defaultValue->getTokens();
+            $sql = match (true) {
+                \is_string($tokens['fragment'] ?? null) => $tokens['fragment'],
+                \is_string($tokens['expression'] ?? null) => $tokens['expression'],
+                default => '',
+            };
+
+            if (($tokens['parameters'] ?? []) === [] && \preg_match(self::CURRENT_TIMESTAMP_PATTERN, $sql) === 1) {
+                return new Fragment(self::DATETIME_NOW);
+            }
+        }
+
+        return parent::getDefaultValue();
+    }
+
     protected static function isEnum(AbstractColumn $column): bool
     {
         return $column->getAbstractType() === 'enum' || $column->getAbstractType() === 'set';
@@ -511,15 +538,35 @@ class MySQLColumn extends AbstractColumn
      *
      * @throws DefaultValueException
      */
+    #[\Override]
     protected function formatDatetime(
         string $type,
         string|int|\DateTimeInterface $value,
     ): \DateTimeInterface|FragmentInterface|string {
-        if ($value === 'current_timestamp()') {
+        // MySQL reflects the default as CURRENT_TIMESTAMP(6) on a datetime(6), MariaDB as current_timestamp(6).
+        if (\is_string($value) && \preg_match(self::CURRENT_TIMESTAMP_PATTERN, $value) === 1) {
             $value = self::DATETIME_NOW;
         }
 
         return parent::formatDatetime($type, $value);
+    }
+
+    #[\Override]
+    protected function quoteDefault(DriverInterface $driver): string
+    {
+        $defaultValue = parent::quoteDefault($driver);
+
+        if ($defaultValue !== self::DATETIME_NOW || !\in_array($this->type, ['date', 'time', 'datetime', 'timestamp'], true)) {
+            return $defaultValue;
+        }
+
+        // MySQL rejects CURRENT_TIMESTAMP without the column's fractional seconds precision.
+        if ($this->size > 0 && $this->type !== 'date') {
+            $defaultValue .= "({$this->size})";
+        }
+
+        // MySQL accepts CURRENT_TIMESTAMP on date and time columns only as an expression default (8.0.13+, MariaDB 10.2.1+).
+        return \in_array($this->type, ['date', 'time'], true) ? "({$defaultValue})" : $defaultValue;
     }
 
     /**
