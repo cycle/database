@@ -205,7 +205,10 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
             $value = $this->formatDatetime($value);
         }
 
-        return $this->getPDO()->quote($value, $type);
+        $quoted = $this->getPDO()->quote($value, $type);
+        $quoted === false and throw new DriverException('The PDO driver does not support quoting.');
+
+        return $quoted;
     }
 
     /**
@@ -560,6 +563,9 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
         }
 
         $statement = $this->getPDO()->prepare($query);
+        // Without PDO::ERRMODE_EXCEPTION a failed prepare returns false instead of throwing.
+        $statement === false and throw new DriverException('Unable to prepare the statement.');
+
         if ($this->useCache) {
             $this->queryCache[$query] = $statement;
         }
