@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Tests\Feature\MySQL\Schema;
 
+use Cycle\Database\Driver\HandlerInterface;
 use Cycle\Database\Exception\DBALException;
 use Cycle\Database\Exception\SchemaException;
+use Cycle\Database\Schema\Reflector;
 use Cycle\Testing\Database\Assert\SchemaAssert;
 use Cycle\Testing\Database\DatabaseTestCase;
 use Testo\Assert;
@@ -393,5 +395,126 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
         $saved = $this->schema('auto_increment');
         Assert::same($saved->getPrimaryKeys(), ['id']);
         Assert::same($saved->column('id')->getAbstractType(), $abstractType);
+    }
+
+    #[Test]
+    public function testReflectorAddsAutoIncrementColumnToExistingTable(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->string('title')->nullable(true);
+        $schema->setPrimaryKeys(['id']);
+        $schema->index(['title']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->dropIndex(['title']);
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->index(['number'])->unique();
+        $schema->string('note')->nullable(true);
+        $schema->index(['note']);
+
+        $reflector = new Reflector();
+        $reflector->addTable($schema);
+        $reflector->run();
+
+        SchemaAssert::sameAsInDb($schema);
+        $saved = $this->schema('auto_increment');
+        Assert::false($saved->hasIndex(['title']));
+        Assert::true($saved->hasIndex(['number']));
+        Assert::true($saved->hasIndex(['note']));
+    }
+
+    #[Test]
+    public function testReflectorFailsBeforeDroppingWhenAutoIncrementColumnHasNoKey(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->string('title')->nullable(true);
+        $schema->setPrimaryKeys(['id']);
+        $schema->index(['title']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->dropIndex(['title']);
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+
+        $reflector = new Reflector();
+        $reflector->addTable($schema);
+
+        try {
+            $reflector->run();
+            Assert::fail('SchemaException expected');
+        } catch (SchemaException $e) {
+            Assert::string($e->getMessage())->contains('`number`');
+        }
+
+        $saved = $this->schema('auto_increment');
+        Assert::true($saved->hasIndex(['title']));
+        Assert::false($saved->hasColumn('number'));
+    }
+
+    #[Test]
+    public function testAutoIncrementKeyIsCreatedWithColumnWhenIndexesAreSavedSeparately(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->index(['number']);
+        $schema->string('note')->nullable(true);
+        $schema->index(['note']);
+
+        $schema->save(HandlerInterface::CREATE_COLUMNS, false);
+        $saved = $this->schema('auto_increment');
+        Assert::true($saved->hasColumn('number'));
+        Assert::true($saved->hasIndex(['number']));
+        Assert::false($saved->hasIndex(['note']));
+
+        $schema->save(HandlerInterface::CREATE_INDEXES);
+        SchemaAssert::sameAsInDb($schema);
+        Assert::count($this->schema('auto_increment')->getIndexes(), 2);
+    }
+
+    #[Test]
+    public function testAddAutoIncrementColumnWithDescendingKeyWhileRenamingTable(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->setName('auto_increment_renamed');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->index(['number'])->unique()->sort(['number' => 'DESC']);
+        $schema->save();
+
+        Assert::false($this->database->hasTable('auto_increment'));
+
+        // Columns of a renamed schema keep the initial table name, so it is not compared with SchemaAssert.
+        $saved = $this->schema('auto_increment_renamed');
+        Assert::same($saved->column('number')->getAbstractType(), 'integer');
+        $indexes = \array_values($saved->getIndexes());
+        Assert::count($indexes, 1);
+        Assert::same($indexes[0]->getColumnsWithSort(), ['number DESC']);
+        Assert::true($indexes[0]->isUnique());
+    }
+
+    #[Test]
+    public function testMemoryTableRequiresAutoIncrementColumnToLeadKey(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->setEngine('MEMORY');
+        $schema->string('grp', 10)->nullable(false);
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->setPrimaryKeys(['grp', 'number']);
+
+        Expect::exception(SchemaException::class)->withMessageContaining('must be the first column');
+
+        $schema->save();
     }
 }
