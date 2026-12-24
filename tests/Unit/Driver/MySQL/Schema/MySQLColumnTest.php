@@ -27,13 +27,17 @@ final class MySQLColumnTest
         yield 'MariaDB' => ['datetime', 'current_timestamp()'];
         yield 'MariaDB with fsp' => ['datetime(6)', 'current_timestamp(6)'];
         yield 'MariaDB time with fsp' => ['time(6)', 'current_timestamp(6)'];
+        yield 'MySQL time expression' => ['time', 'now()'];
+        yield 'MySQL date expression' => ['date', 'now()'];
     }
 
     public static function renderedCurrentTimestampProvider(): iterable
     {
         yield 'datetime(6)' => ['datetime', 6, MySQLColumn::DATETIME_NOW, '`target` datetime (6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)'];
         yield 'timestamp(3)' => ['timestamp', 3, MySQLColumn::DATETIME_NOW, '`target` timestamp (3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)'];
-        yield 'time(3)' => ['time', 3, MySQLColumn::DATETIME_NOW, '`target` time (3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)'];
+        yield 'time(3)' => ['time', 3, MySQLColumn::DATETIME_NOW, '`target` time (3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3))'];
+        yield 'time' => ['time', 0, MySQLColumn::DATETIME_NOW, '`target` time NOT NULL DEFAULT (CURRENT_TIMESTAMP)'];
+        yield 'time fragment in parentheses' => ['time', 0, new Fragment('(now())'), '`target` time NOT NULL DEFAULT (CURRENT_TIMESTAMP)'];
         yield 'datetime' => ['datetime', 0, MySQLColumn::DATETIME_NOW, '`target` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP'];
         yield 'fragment with fsp' => ['datetime', 6, new Fragment('CURRENT_TIMESTAMP(6)'), '`target` datetime (6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)'];
         yield 'fragment with fsp on datetime' => ['datetime', 0, new Fragment('CURRENT_TIMESTAMP(6)'), '`target` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP'];
@@ -69,6 +73,13 @@ final class MySQLColumnTest
         yield 'expression with parameters' => [new Expression('NOW() + ?', 1)];
     }
 
+    public static function dateDefaultProvider(): iterable
+    {
+        yield 'constant' => [MySQLColumn::DATETIME_NOW];
+        yield 'fragment in parentheses' => [new Fragment('(now())')];
+        yield 'fragment' => [new Fragment('CURRENT_TIMESTAMP')];
+    }
+
     #[DataProvider('currentTimestampDefaultProvider')]
     public function testReflectedCurrentTimestampDefault(string $type, string $default): void
     {
@@ -95,6 +106,15 @@ final class MySQLColumnTest
         $column->$type(size: $size)->nullable(false)->defaultValue($default);
 
         Assert::same($column->sqlStatement(self::driver()), $expected);
+    }
+
+    #[DataProvider('dateDefaultProvider')]
+    public function testDateCurrentTimestampIsRenderedAsExpression(string|FragmentInterface $default): void
+    {
+        $column = new MySQLColumn('table', 'target');
+        $column->date()->nullable(false)->defaultValue($default);
+
+        Assert::same($column->sqlStatement(self::driver()), '`target` date NOT NULL DEFAULT (CURRENT_TIMESTAMP)');
     }
 
     #[DataProvider('otherFragmentProvider')]

@@ -510,7 +510,7 @@ class MySQLColumn extends AbstractColumn
     {
         // A raw Fragment('CURRENT_TIMESTAMP(6)') or Expression('now()') is DATETIME_NOW: it gets the column's
         // precision when rendered and equals the reflected default when compared.
-        if ($this->defaultValue instanceof FragmentInterface && \in_array($this->type, ['time', 'datetime', 'timestamp'], true)) {
+        if ($this->defaultValue instanceof FragmentInterface && \in_array($this->type, ['date', 'time', 'datetime', 'timestamp'], true)) {
             $tokens = $this->defaultValue->getTokens();
             $sql = match (true) {
                 \is_string($tokens['fragment'] ?? null) => $tokens['fragment'],
@@ -555,13 +555,17 @@ class MySQLColumn extends AbstractColumn
     {
         $defaultValue = parent::quoteDefault($driver);
 
-        // MySQL rejects CURRENT_TIMESTAMP without the column's fractional seconds precision; MariaDB, which also allows it
-        // on time columns, would drop the precision.
-        if ($this->size > 0 && $defaultValue === self::DATETIME_NOW && \in_array($this->type, ['time', 'datetime', 'timestamp'], true)) {
-            return self::DATETIME_NOW . "({$this->size})";
+        if ($defaultValue !== self::DATETIME_NOW || !\in_array($this->type, ['date', 'time', 'datetime', 'timestamp'], true)) {
+            return $defaultValue;
         }
 
-        return $defaultValue;
+        // MySQL rejects CURRENT_TIMESTAMP without the column's fractional seconds precision.
+        if ($this->size > 0 && $this->type !== 'date') {
+            $defaultValue .= "({$this->size})";
+        }
+
+        // MySQL accepts CURRENT_TIMESTAMP on date and time columns only as an expression default.
+        return \in_array($this->type, ['date', 'time'], true) ? "({$defaultValue})" : $defaultValue;
     }
 
     /**

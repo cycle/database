@@ -38,6 +38,15 @@ final class DatetimeColumnTest extends CommonClass
         yield 'expression' => [new Expression('NOW()')];
     }
 
+    public static function expressionCurrentTimestampProvider(): iterable
+    {
+        yield 'time' => ['time', [], AbstractColumn::DATETIME_NOW];
+        yield 'time(6)' => ['time', ['size' => 6], AbstractColumn::DATETIME_NOW];
+        yield 'time(3) fragment in parentheses' => ['time', ['size' => 3], new Fragment('(now(3))')];
+        yield 'date' => ['date', [], AbstractColumn::DATETIME_NOW];
+        yield 'date fragment in parentheses' => ['date', [], new Fragment('(now())')];
+    }
+
     #[Test]
     public function testTimestampDatetimeZero(): void
     {
@@ -191,6 +200,30 @@ final class DatetimeColumnTest extends CommonClass
         Assert::same($saved->column('target')->getSize(), 6);
         $saved->datetime('target', size: 6)->nullable(false)->defaultValue($default);
         Assert::false($saved->getComparator()->hasChanges());
+
+        $this->database->table('table')->insertOne(['id' => 1]);
+        Assert::notNull($this->database->table('table')->select('target')->fetchAll()[0]['target']);
+    }
+
+    #[Test]
+    #[DataProvider('expressionCurrentTimestampProvider')]
+    public function testCurrentTimestampOnDateAndTime(string $type, array $size, string|FragmentInterface $default): void
+    {
+        $schema = $this->schema('table');
+        $schema->primary('id');
+        $schema->$type('target', ...$size)->nullable(false)->defaultValue($default);
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+
+        $saved = $this->schema('table');
+        Assert::equals($saved->column('target')->getDefaultValue(), new Fragment(AbstractColumn::DATETIME_NOW));
+        $saved->$type('target', ...$size)->nullable(false)->defaultValue($default);
+        Assert::false($saved->getComparator()->hasChanges());
+
+        $saved->$type('target', ...$size)->nullable(true)->defaultValue($default);
+        $saved->save(Handler::DO_ALL);
+        SchemaAssert::sameAsInDb($saved);
 
         $this->database->table('table')->insertOne(['id' => 1]);
         Assert::notNull($this->database->table('table')->select('target')->fetchAll()[0]['target']);
