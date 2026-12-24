@@ -135,6 +135,16 @@ class MySQLHandler extends Handler
         $this->run('SET FOREIGN_KEY_CHECKS=0;');
     }
 
+    #[\Override]
+    public function syncTable(AbstractTable $table, int $operation = self::DO_ALL): void
+    {
+        // DDL in MySQL is not transactional, so a missing key fails the change before anything is renamed or dropped.
+        $comparator = $table->getComparator();
+        $this->keyIndexes($table, $comparator->addedColumns(), $comparator->addedIndexes());
+
+        parent::syncTable($table, $operation);
+    }
+
     /**
      * Get statement needed to create table.
      *
@@ -160,11 +170,27 @@ class MySQLHandler extends Handler
     }
 
     #[\Override]
+    protected function executeChanges(AbstractTable $table, int $operation, ComparatorInterface $comparator): void
+    {
+        if (!($operation & self::CREATE_COLUMNS && $operation & self::ALTER_COLUMNS)
+            || !$this->keyCoversRenamedColumn($table, $comparator)
+        ) {
+            parent::executeChanges($table, $operation, $comparator);
+            return;
+        }
+
+        // The key added with a new AUTO_INCREMENT column refers to a renamed column by its new name.
+        $this->dropConstrains($table, $operation, $comparator);
+        $this->alterColumns($table, $comparator);
+        $this->createColumns($table, $comparator);
+        $this->setConstrains($table, $operation, $comparator);
+    }
+
+    #[\Override]
     protected function createColumns(AbstractTable $table, ComparatorInterface $comparator): void
     {
         $columns = $comparator->addedColumns();
-        // Checked before any column is added: DDL in MySQL is not transactional.
-        $indexes = $this->autoIncrementIndexes($table, $columns, $comparator->addedIndexes());
+        $indexes = $this->keyIndexes($table, $columns, $comparator->addedIndexes());
         if ($indexes === []) {
             parent::createColumns($table, $comparator);
             return;
@@ -187,7 +213,7 @@ class MySQLHandler extends Handler
     #[\Override]
     protected function createIndexes(AbstractTable $table, ComparatorInterface $comparator): void
     {
-        $created = $this->autoIncrementIndexes($table, $comparator->addedColumns(), $comparator->addedIndexes());
+        $created = $this->keyIndexes($table, $comparator->addedColumns(), $comparator->addedIndexes());
         foreach ($comparator->addedIndexes() as $index) {
             if (!\in_array($index, $created, true)) {
                 $this->createIndex($table, $index);
@@ -196,50 +222,15 @@ class MySQLHandler extends Handler
     }
 
     /**
-     * Indexes led by AUTO_INCREMENT columns that do not lead the primary key.
-     *
-     * InnoDB requires an AUTO_INCREMENT column to be the first column of some key.
-     *
-     * @param AbstractColumn[]|null $columns Columns to check, all table columns by default.
-     * @param AbstractIndex[]|null $indexes Indexes to search, all table indexes by default.
+     * Indexes that give AUTO_INCREMENT columns of the table the key MySQL requires.
      *
      * @return list<AbstractIndex>
      *
-     * @throws SchemaException When such a column leads neither the primary key nor an index.
+     * @throws SchemaException When such a column has no key.
      */
-    protected function autoIncrementIndexes(
-        AbstractTable $table,
-        ?array $columns = null,
-        ?array $indexes = null,
-    ): array {
-        $primaryKeys = $table->getPrimaryKeys();
-        $indexes ??= $table->getIndexes();
-
-        $result = [];
-        foreach ($columns ?? $table->getColumns() as $column) {
-            if (
-                ($column->getAttributes()['autoIncrement'] ?? false) !== true
-                || ($primaryKeys[0] ?? null) === $column->getName()
-            ) {
-                continue;
-            }
-
-            $found = false;
-            foreach ($indexes as $index) {
-                if (($index->getColumns()[0] ?? null) === $column->getName()) {
-                    $found = true;
-                    \in_array($index, $result, true) or $result[] = $index;
-                }
-            }
-
-            $found or throw new SchemaException(\sprintf(
-                'AUTO_INCREMENT column `%s` of table `%s` must be the first column of the primary key or of an index',
-                $column->getName(),
-                $table->getFullName(),
-            ));
-        }
-
-        return $result;
+    protected function autoIncrementIndexes(AbstractTable $table): array
+    {
+        return $this->keyIndexes($table, $table->getColumns(), $table->getIndexes());
     }
 
     /**
@@ -258,5 +249,81 @@ class MySQLHandler extends Handler
                 "Column {$column} of type text/blob/json can not have non empty default value",
             );
         }
+    }
+
+    /**
+     * Indexes that give the AUTO_INCREMENT columns among the given ones the key MySQL requires.
+     *
+     * InnoDB and most other engines require such a column to be the first column of some key; MyISAM and Aria
+     * also accept it further in a key, numbering rows within each group of the leading columns.
+     *
+     * @param AbstractColumn[] $columns
+     * @param AbstractIndex[] $indexes
+     *
+     * @return list<AbstractIndex>
+     *
+     * @throws SchemaException When such a column has no key.
+     */
+    private function keyIndexes(AbstractTable $table, array $columns, array $indexes): array
+    {
+        $anyPosition = $table instanceof MySQLTable
+            && \in_array(\strtolower($table->getEngine()), ['myisam', 'aria'], true);
+        $covers = static fn(array $keyColumns, string $name): bool => $anyPosition
+            ? \in_array($name, $keyColumns, true)
+            : ($keyColumns[0] ?? null) === $name;
+
+        $primaryKeys = $table->getPrimaryKeys();
+        $result = [];
+        foreach ($columns as $column) {
+            if (
+                ($column->getAttributes()['autoIncrement'] ?? false) !== true
+                || ($primaryKeys[0] ?? null) === $column->getName()
+            ) {
+                continue;
+            }
+
+            $found = $covers($primaryKeys, $column->getName());
+            foreach ($indexes as $index) {
+                if ($covers($index->getColumns(), $column->getName())) {
+                    $found = true;
+                    \in_array($index, $result, true) or $result[] = $index;
+                }
+            }
+
+            $found or throw new SchemaException(\sprintf(
+                $anyPosition
+                    ? 'AUTO_INCREMENT column `%s` of table `%s` must be in the primary key or in an index'
+                    : 'AUTO_INCREMENT column `%s` of table `%s` must be the first column of the primary key or of an index',
+                $column->getName(),
+                $table->getFullName(),
+            ));
+        }
+
+        return $result;
+    }
+
+    /**
+     * Whether a key added with a new AUTO_INCREMENT column covers a column renamed in the same change.
+     */
+    private function keyCoversRenamedColumn(AbstractTable $table, ComparatorInterface $comparator): bool
+    {
+        $renamed = [];
+        /** @var array{AbstractColumn, AbstractColumn} $pair */
+        foreach ($comparator->alteredColumns() as $pair) {
+            [$current, $initial] = $pair;
+            $current->getName() === $initial->getName() or $renamed[] = $current->getName();
+        }
+
+        if ($renamed === []) {
+            return false;
+        }
+
+        foreach ($this->keyIndexes($table, $comparator->addedColumns(), $comparator->addedIndexes()) as $index) {
+            if (\array_intersect($index->getColumns(), $renamed) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

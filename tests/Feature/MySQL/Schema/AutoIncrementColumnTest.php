@@ -153,10 +153,14 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
     {
         $schema = $this->schema('auto_increment');
         $schema->string('id', 36)->nullable(false);
+        $schema->string('old')->nullable(true);
         $schema->setPrimaryKeys(['id']);
+        $schema->index(['old']);
         $schema->save();
 
         $schema = $this->schema('auto_increment');
+        $schema->dropIndex(['old']);
+        $schema->dropColumn('old');
         $schema->string('note')->nullable(true);
         $schema->integer('number', autoIncrement: true)->nullable(false);
 
@@ -170,6 +174,71 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
         $saved = $this->schema('auto_increment');
         Assert::false($saved->hasColumn('number'));
         Assert::false($saved->hasColumn('note'));
+        Assert::true($saved->hasColumn('old'));
+        Assert::true($saved->hasIndex(['old']));
+    }
+
+    #[Test]
+    public function testAddAutoIncrementColumnWithIndexOverRenamedColumn(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->string('title')->nullable(true);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->renameColumn('title', 'label');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->index(['number', 'label']);
+        $schema->save();
+
+        SchemaAssert::sameAsInDb($schema);
+
+        $saved = $this->schema('auto_increment');
+        Assert::true($saved->hasColumn('label'));
+        Assert::false($saved->hasColumn('title'));
+        Assert::true($saved->hasIndex(['number', 'label']));
+    }
+
+    #[Test]
+    public function testMyIsamTableAcceptsAutoIncrementColumnNotFirstInPrimaryKey(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->setEngine('MyISAM');
+        $schema->string('grp', 10)->nullable(false);
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->setPrimaryKeys(['grp', 'number']);
+        $schema->save();
+
+        SchemaAssert::sameAsInDb($schema);
+        Assert::same($this->schema('auto_increment')->getPrimaryKeys(), ['grp', 'number']);
+
+        $table = $this->database->table('auto_increment');
+        $table->insertMultiple(['grp'], [['a'], ['a'], ['b']]);
+        Assert::same(
+            $table->select('grp', 'number')->orderBy('grp')->orderBy('number')->fetchAll(),
+            [['grp' => 'a', 'number' => 1], ['grp' => 'a', 'number' => 2], ['grp' => 'b', 'number' => 1]],
+        );
+    }
+
+    #[Test]
+    public function testAddAutoIncrementColumnNotFirstInIndexToMyIsamTable(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->setEngine('MyISAM');
+        $schema->string('id', 36)->nullable(false);
+        $schema->string('grp', 10)->nullable(false);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->index(['grp', 'number']);
+        $schema->save();
+
+        SchemaAssert::sameAsInDb($schema);
+        Assert::true($this->schema('auto_increment')->hasIndex(['grp', 'number']));
     }
 
     #[Test]
