@@ -80,6 +80,12 @@ final class MySQLColumnTest
         yield 'fragment' => [new Fragment('CURRENT_TIMESTAMP')];
     }
 
+    public static function otherDateAndTimeFragmentProvider(): iterable
+    {
+        yield 'date' => ['date', new Fragment('(CURDATE())'), '`target` date NOT NULL DEFAULT (CURDATE())'];
+        yield 'time' => ['time', new Fragment('(UTC_TIME())'), '`target` time NOT NULL DEFAULT (UTC_TIME())'];
+    }
+
     #[DataProvider('currentTimestampDefaultProvider')]
     public function testReflectedCurrentTimestampDefault(string $type, string $default): void
     {
@@ -124,6 +130,16 @@ final class MySQLColumnTest
         $column->datetime(size: 6)->defaultValue($default);
 
         Assert::same($column->getDefaultValue(), $default);
+    }
+
+    #[DataProvider('otherDateAndTimeFragmentProvider')]
+    public function testOtherFragmentOnDateAndTimeIsRenderedAsIs(string $type, Fragment $default, string $expected): void
+    {
+        $column = new MySQLColumn('table', 'target');
+        $column->$type()->nullable(false)->defaultValue($default);
+
+        Assert::same($column->getDefaultValue(), $default);
+        Assert::same($column->sqlStatement(self::driver()), $expected);
     }
 
     public function testFragmentOnOtherTypeIsKeptAsIs(): void

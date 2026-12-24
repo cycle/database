@@ -230,6 +230,36 @@ final class DatetimeColumnTest extends CommonClass
     }
 
     #[Test]
+    #[DataProvider('expressionCurrentTimestampProvider')]
+    public function testAddAndRenameCurrentTimestampColumnOnDateAndTime(
+        string $type,
+        array $size,
+        string|FragmentInterface $default,
+    ): void {
+        $schema = $this->schema('table');
+        $schema->primary('id');
+        $schema->save(Handler::DO_ALL);
+        $this->database->table('table')->insertOne(['id' => 1]);
+
+        $schema = $this->schema('table');
+        $schema->$type('target', ...$size)->nullable(false)->defaultValue($default);
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+        Assert::notNull($this->database->table('table')->select('target')->fetchAll()[0]['target']);
+
+        $schema = $this->schema('table');
+        $schema->renameColumn('target', 'renamed');
+        $schema->save(Handler::DO_ALL);
+
+        $saved = $this->schema('table');
+        Assert::false($saved->hasColumn('target'));
+        Assert::equals($saved->column('renamed')->getDefaultValue(), new Fragment(AbstractColumn::DATETIME_NOW));
+        $saved->$type('renamed', ...$size)->nullable(false)->defaultValue($default);
+        Assert::false($saved->getComparator()->hasChanges());
+    }
+
+    #[Test]
     public function testExistingExpressionDefaultIsReflected(): void
     {
         $this->database->execute(

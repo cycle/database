@@ -538,6 +538,7 @@ class MySQLColumn extends AbstractColumn
      *
      * @throws DefaultValueException
      */
+    #[\Override]
     protected function formatDatetime(
         string $type,
         string|int|\DateTimeInterface $value,
@@ -564,7 +565,7 @@ class MySQLColumn extends AbstractColumn
             $defaultValue .= "({$this->size})";
         }
 
-        // MySQL accepts CURRENT_TIMESTAMP on date and time columns only as an expression default.
+        // MySQL accepts CURRENT_TIMESTAMP on date and time columns only as an expression default (8.0.13+, MariaDB 10.2.1+).
         return \in_array($this->type, ['date', 'time'], true) ? "({$defaultValue})" : $defaultValue;
     }
 

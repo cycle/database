@@ -1118,7 +1118,6 @@
       <code><![CDATA[EXCLUDE_FROM_COMPARE]]></code>
     </InvalidClassConstantType>
     <MissingOverrideAttribute>
-      <code><![CDATA[protected function formatDatetime(]]></code>
       <code><![CDATA[protected static function isEnum(AbstractColumn $column): bool]]></code>
       <code><![CDATA[public function compare(AbstractColumn $initial): bool]]></code>
       <code><![CDATA[public function getComment(): string]]></code>
