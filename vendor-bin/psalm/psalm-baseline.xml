@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.46.0@69850554cd4efebc0a06623f867636578b9e2982">
+<files psalm-version="7.50.0@04851168ab26adc41b9a4d573ac8994373755998">
   <file src="src/Config/ConnectionConfig.php">
     <MixedAssignment>
       <code><![CDATA[$options[$key]]]></code>
@@ -517,7 +517,6 @@
   </file>
   <file src="src/Driver/CompilerCache.php">
     <InvalidOperand>
-      <code><![CDATA[$child]]></code>
       <code><![CDATA[$context]]></code>
       <code><![CDATA[$value]]></code>
     </InvalidOperand>
@@ -1115,9 +1114,6 @@
     <DocblockTypeContradiction>
       <code><![CDATA[$size < 0]]></code>
     </DocblockTypeContradiction>
-    <InvalidArgument>
-      <code><![CDATA[[parent::class, 'compare']]]></code>
-    </InvalidArgument>
     <InvalidClassConstantType>
       <code><![CDATA[EXCLUDE_FROM_COMPARE]]></code>
     </InvalidClassConstantType>
@@ -1814,7 +1810,6 @@
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
-      <code><![CDATA[$schema]]></code>
     </MixedArgument>
     <MixedArrayAccess>
       <code><![CDATA[$constraint['conkey']]]></code>
@@ -1825,20 +1820,10 @@
       <code><![CDATA[$schema['column_default']]]></code>
       <code><![CDATA[$schema['column_name']]]></code>
       <code><![CDATA[$schema['column_name']]]></code>
-      <code><![CDATA[$schema['column_name']]]></code>
-      <code><![CDATA[$schema['column_name']]]></code>
-      <code><![CDATA[$schema['constraint_name']]]></code>
-      <code><![CDATA[$schema['constraint_name']]]></code>
-      <code><![CDATA[$schema['constraint_name']]]></code>
-      <code><![CDATA[$schema['constraint_name']]]></code>
-      <code><![CDATA[$schema['constraint_name']]]></code>
-      <code><![CDATA[$schema['constraint_name']]]></code>
       <code><![CDATA[$schema['contype']]]></code>
       <code><![CDATA[$schema['contype']]]></code>
       <code><![CDATA[$schema['data_type']]]></code>
       <code><![CDATA[$schema['data_type']]]></code>
-      <code><![CDATA[$schema['foreign_column_name']]]></code>
-      <code><![CDATA[$schema['foreign_column_name']]]></code>
       <code><![CDATA[$schema['identity_sequence']]]></code>
       <code><![CDATA[$schema['typtype']]]></code>
       <code><![CDATA[$schema['udt_name']]]></code>
@@ -1847,35 +1832,18 @@
       <code><![CDATA[$schema['udt_schema']]]></code>
     </MixedArrayAccess>
     <MixedArrayAssignment>
-      <code><![CDATA[$fks[$schema['constraint_name']]['column_name']]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]['column_name']]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]['foreign_column_name']]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]['foreign_column_name']]]></code>
       <code><![CDATA[$schema['is_primary']]]></code>
     </MixedArrayAssignment>
-    <MixedArrayOffset>
-      <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-    </MixedArrayOffset>
     <MixedAssignment>
       <code><![CDATA[$checkConstraints]]></code>
       <code><![CDATA[$constraint]]></code>
       <code><![CDATA[$enumValues]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]['column_name'][]]]></code>
-      <code><![CDATA[$fks[$schema['constraint_name']]['foreign_column_name'][]]]></code>
       <code><![CDATA[$name]]></code>
       <code><![CDATA[$primaryKeys]]></code>
       <code><![CDATA[$result[$row['nspname'] . '.' . $row['typname']][]]]></code>
       <code><![CDATA[$result[(string) $constraint['conkey']][]]]></code>
       <code><![CDATA[$row]]></code>
       <code><![CDATA[$rows]]></code>
-      <code><![CDATA[$schema]]></code>
-      <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
@@ -2496,7 +2464,6 @@
       <code><![CDATA[$checkConstraints]]></code>
       <code><![CDATA[$defaultConstraints]]></code>
       <code><![CDATA[$schema]]></code>
-      <code><![CDATA[$schema]]></code>
     </MixedArgument>
     <MixedArrayAccess>
       <code><![CDATA[$constraint['colid']]]></code>
@@ -2505,33 +2472,11 @@
       <code><![CDATA[$constraint['parentId']]]></code>
       <code><![CDATA[$index['indexName']]]></code>
       <code><![CDATA[$schema['DATA_TYPE']]]></code>
-      <code><![CDATA[$schema['FKCOLUMN_NAME']]]></code>
-      <code><![CDATA[$schema['FKCOLUMN_NAME']]]></code>
-      <code><![CDATA[$schema['FK_NAME']]]></code>
-      <code><![CDATA[$schema['FK_NAME']]]></code>
-      <code><![CDATA[$schema['FK_NAME']]]></code>
-      <code><![CDATA[$schema['FK_NAME']]]></code>
-      <code><![CDATA[$schema['FK_NAME']]]></code>
-      <code><![CDATA[$schema['FK_NAME']]]></code>
-      <code><![CDATA[$schema['PKCOLUMN_NAME']]]></code>
-      <code><![CDATA[$schema['PKCOLUMN_NAME']]]></code>
       <code><![CDATA[$schema['columnName']]]></code>
       <code><![CDATA[$schema['object_id']]]></code>
       <code><![CDATA[$schema['object_id']]]></code>
     </MixedArrayAccess>
-    <MixedArrayAssignment>
-      <code><![CDATA[$fks[$schema['FK_NAME']]['FKCOLUMN_NAME']]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]['FKCOLUMN_NAME']]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]['PKCOLUMN_NAME']]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]['PKCOLUMN_NAME']]]></code>
-    </MixedArrayAssignment>
     <MixedArrayOffset>
-      <code><![CDATA[$fks[$schema['FK_NAME']]]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]]]></code>
       <code><![CDATA[$indexes[$index['indexName']]]]></code>
     </MixedArrayOffset>
     <MixedAssignment>
@@ -2539,9 +2484,6 @@
       <code><![CDATA[$constraint]]></code>
       <code><![CDATA[$constraint]]></code>
       <code><![CDATA[$defaultConstraints]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]['FKCOLUMN_NAME'][]]]></code>
-      <code><![CDATA[$fks[$schema['FK_NAME']]['PKCOLUMN_NAME'][]]]></code>
       <code><![CDATA[$index]]></code>
       <code><![CDATA[$indexes[$index['indexName']][]]]></code>
       <code><![CDATA[$objectIds[(string) $schema['object_id']]]]></code>
@@ -2550,8 +2492,6 @@
       <code><![CDATA[$result[]]]></code>
       <code><![CDATA[$rows]]></code>
       <code><![CDATA[$rows]]></code>
-      <code><![CDATA[$schema]]></code>
-      <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
@@ -2936,7 +2876,6 @@
     </ClassMustBeFinal>
     <MixedArgument>
       <code><![CDATA[$schema]]></code>
-      <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema + [
                     'quoted'     => $this->driver->quote($schema['name']),
                     'identifier' => $this->driver->identifier($schema['name']),
@@ -2944,46 +2883,17 @@
     </MixedArgument>
     <MixedArrayAccess>
       <code><![CDATA[$column['name']]]></code>
-      <code><![CDATA[$schema['from']]]></code>
-      <code><![CDATA[$schema['from']]]></code>
-      <code><![CDATA[$schema['id']]]></code>
-      <code><![CDATA[$schema['id']]]></code>
-      <code><![CDATA[$schema['id']]]></code>
-      <code><![CDATA[$schema['id']]]></code>
-      <code><![CDATA[$schema['id']]]></code>
-      <code><![CDATA[$schema['id']]]></code>
       <code><![CDATA[$schema['name']]]></code>
       <code><![CDATA[$schema['name']]]></code>
       <code><![CDATA[$schema['name']]]></code>
       <code><![CDATA[$schema['name']]]></code>
-      <code><![CDATA[$schema['to']]]></code>
-      <code><![CDATA[$schema['to']]]></code>
     </MixedArrayAccess>
-    <MixedArrayAssignment>
-      <code><![CDATA[$fks[$schema['id']]['from']]]></code>
-      <code><![CDATA[$fks[$schema['id']]['from']]]></code>
-      <code><![CDATA[$fks[$schema['id']]['to']]]></code>
-      <code><![CDATA[$fks[$schema['id']]['to']]]></code>
-    </MixedArrayAssignment>
-    <MixedArrayOffset>
-      <code><![CDATA[$fks[$schema['id']]]]></code>
-      <code><![CDATA[$fks[$schema['id']]]]></code>
-      <code><![CDATA[$fks[$schema['id']]]]></code>
-      <code><![CDATA[$fks[$schema['id']]]]></code>
-      <code><![CDATA[$fks[$schema['id']]]]></code>
-      <code><![CDATA[$fks[$schema['id']]]]></code>
-    </MixedArrayOffset>
     <MixedAssignment>
       <code><![CDATA[$column]]></code>
       <code><![CDATA[$column]]></code>
       <code><![CDATA[$definition]]></code>
-      <code><![CDATA[$fks[$schema['id']]]]></code>
-      <code><![CDATA[$fks[$schema['id']]['from'][]]]></code>
-      <code><![CDATA[$fks[$schema['id']]['to'][]]]></code>
       <code><![CDATA[$primaryKeys[]]]></code>
       <code><![CDATA[$result[]]]></code>
-      <code><![CDATA[$schema]]></code>
-      <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
       <code><![CDATA[$schema]]></code>
     </MixedAssignment>
@@ -3415,12 +3325,6 @@
       <code><![CDATA[$type]]></code>
     </PossiblyInvalidArgument>
     <PossiblyNullArrayOffset>
-      <code><![CDATA[$this->joinTokens]]></code>
-      <code><![CDATA[$this->joinTokens]]></code>
-      <code><![CDATA[$this->joinTokens]]></code>
-      <code><![CDATA[$this->joinTokens]]></code>
-      <code><![CDATA[$this->joinTokens]]></code>
-      <code><![CDATA[$this->joinTokens]]></code>
       <code><![CDATA[$this->joinTokens]]></code>
       <code><![CDATA[$this->joinTokens]]></code>
       <code><![CDATA[$this->joinTokens]]></code>

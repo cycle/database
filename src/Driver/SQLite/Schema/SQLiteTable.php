@@ -95,20 +95,21 @@ class SQLiteTable extends AbstractTable
 
         // join keys together
         $fks = [];
+        $columns = [];
+        $foreign = [];
+        /** @var array{id: int, from: string, to: string, ...<string, mixed>} $schema */
         foreach ($this->driver->query($query) as $schema) {
             if (!isset($fks[$schema['id']])) {
                 $fks[$schema['id']] = $schema;
-                $fks[$schema['id']]['from'] = [$schema['from']];
-                $fks[$schema['id']]['to'] = [$schema['to']];
-                continue;
             }
-
-            $fks[$schema['id']]['from'][] = $schema['from'];
-            $fks[$schema['id']]['to'][] = $schema['to'];
+            $columns[$schema['id']][] = $schema['from'];
+            $foreign[$schema['id']][] = $schema['to'];
         }
 
         $result = [];
-        foreach ($fks as $schema) {
+        foreach ($fks as $name => $schema) {
+            $schema['from'] = $columns[$name];
+            $schema['to'] = $foreign[$name];
             $result[] = SQLiteForeignKey::createInstance(
                 $this->getFullName(),
                 $this->getPrefix(),

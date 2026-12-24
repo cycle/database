@@ -134,20 +134,21 @@ class SQLServerTable extends AbstractTable
 
         // join keys together
         $fks = [];
+        $columns = [];
+        $foreign = [];
+        /** @var array{FK_NAME: string, PKCOLUMN_NAME: string, FKCOLUMN_NAME: string, ...<string, mixed>} $schema */
         foreach ($rows as $schema) {
             if (!isset($fks[$schema['FK_NAME']])) {
                 $fks[$schema['FK_NAME']] = $schema;
-                $fks[$schema['FK_NAME']]['PKCOLUMN_NAME'] = [$schema['PKCOLUMN_NAME']];
-                $fks[$schema['FK_NAME']]['FKCOLUMN_NAME'] = [$schema['FKCOLUMN_NAME']];
-                continue;
             }
-
-            $fks[$schema['FK_NAME']]['PKCOLUMN_NAME'][] = $schema['PKCOLUMN_NAME'];
-            $fks[$schema['FK_NAME']]['FKCOLUMN_NAME'][] = $schema['FKCOLUMN_NAME'];
+            $columns[$schema['FK_NAME']][] = $schema['PKCOLUMN_NAME'];
+            $foreign[$schema['FK_NAME']][] = $schema['FKCOLUMN_NAME'];
         }
 
         $result = [];
-        foreach ($fks as $schema) {
+        foreach ($fks as $name => $schema) {
+            $schema['PKCOLUMN_NAME'] = $columns[$name];
+            $schema['FKCOLUMN_NAME'] = $foreign[$name];
             $result[] = SQlServerForeignKey::createInstance(
                 $this->getFullName(),
                 $this->getPrefix(),

@@ -215,20 +215,21 @@ class PostgresTable extends AbstractTable
         }
 
         $fks = [];
+        $columns = [];
+        $foreign = [];
+        /** @var array{constraint_name: string, column_name: string, foreign_column_name: string, ...<string, mixed>} $schema */
         foreach ($rows as $schema) {
             if (!isset($fks[$schema['constraint_name']])) {
                 $fks[$schema['constraint_name']] = $schema;
-                $fks[$schema['constraint_name']]['column_name'] = [$schema['column_name']];
-                $fks[$schema['constraint_name']]['foreign_column_name'] = [$schema['foreign_column_name']];
-                continue;
             }
-
-            $fks[$schema['constraint_name']]['column_name'][] = $schema['column_name'];
-            $fks[$schema['constraint_name']]['foreign_column_name'][] = $schema['foreign_column_name'];
+            $columns[$schema['constraint_name']][] = $schema['column_name'];
+            $foreign[$schema['constraint_name']][] = $schema['foreign_column_name'];
         }
 
         $result = [];
-        foreach ($fks as $schema) {
+        foreach ($fks as $name => $schema) {
+            $schema['column_name'] = $columns[$name];
+            $schema['foreign_column_name'] = $foreign[$name];
             $result[] = PostgresForeignKey::createInstance(
                 $tableSchema . '.' . $tableName,
                 $this->getPrefix(),
