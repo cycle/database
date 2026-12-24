@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Tests\Feature\MySQL\Schema;
 
+use Cycle\Database\Exception\DBALException;
 use Cycle\Database\Exception\SchemaException;
 use Cycle\Testing\Database\Assert\SchemaAssert;
 use Cycle\Testing\Database\DatabaseTestCase;
@@ -199,6 +200,36 @@ final class AutoIncrementColumnTest extends DatabaseTestCase
         Assert::true($saved->hasColumn('label'));
         Assert::false($saved->hasColumn('title'));
         Assert::true($saved->hasIndex(['number', 'label']));
+    }
+
+    #[Test]
+    public function testBlackholeTableAcceptsAutoIncrementColumnNotFirstInPrimaryKey(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->setEngine('BLACKHOLE');
+        $schema->string('grp', 10)->nullable(false);
+        $schema->integer('number', autoIncrement: true)->nullable(false);
+        $schema->setPrimaryKeys(['grp', 'number']);
+        $schema->save();
+
+        SchemaAssert::sameAsInDb($schema);
+        Assert::same($this->schema('auto_increment')->getPrimaryKeys(), ['grp', 'number']);
+    }
+
+    #[Test]
+    public function testAddPrimaryAutoIncrementColumnReportsPrimaryKeyChange(): void
+    {
+        $schema = $this->schema('auto_increment');
+        $schema->string('id', 36)->nullable(false);
+        $schema->setPrimaryKeys(['id']);
+        $schema->save();
+
+        $schema = $this->schema('auto_increment');
+        $schema->bigPrimary('number');
+
+        Expect::exception(DBALException::class)->withMessageContaining('Unable to change primary keys');
+
+        $schema->save();
     }
 
     #[Test]

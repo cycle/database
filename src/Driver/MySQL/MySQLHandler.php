@@ -139,8 +139,10 @@ class MySQLHandler extends Handler
     public function syncTable(AbstractTable $table, int $operation = self::DO_ALL): void
     {
         // DDL in MySQL is not transactional, so a missing key fails the change before anything is renamed or dropped.
+        // A changed primary key is rejected by the parent with its own message.
         $comparator = $table->getComparator();
-        $this->keyIndexes($table, $comparator->addedColumns(), $comparator->addedIndexes());
+        $comparator->isPrimaryChanged()
+            or $this->keyIndexes($table, $comparator->addedColumns(), $comparator->addedIndexes());
 
         parent::syncTable($table, $operation);
     }
@@ -254,8 +256,8 @@ class MySQLHandler extends Handler
     /**
      * Indexes that give the AUTO_INCREMENT columns among the given ones the key MySQL requires.
      *
-     * InnoDB and most other engines require such a column to be the first column of some key; MyISAM and Aria
-     * also accept it further in a key, numbering rows within each group of the leading columns.
+     * InnoDB and MEMORY require such a column to be the first column of some key; other engines, such as MyISAM,
+     * Aria and BLACKHOLE, also accept it further in a key.
      *
      * @param AbstractColumn[] $columns
      * @param AbstractIndex[] $indexes
@@ -267,7 +269,7 @@ class MySQLHandler extends Handler
     private function keyIndexes(AbstractTable $table, array $columns, array $indexes): array
     {
         $anyPosition = $table instanceof MySQLTable
-            && \in_array(\strtolower($table->getEngine()), ['myisam', 'aria'], true);
+            && !\in_array(\strtolower($table->getEngine()), ['innodb', 'memory', 'heap'], true);
         $covers = static fn(array $keyColumns, string $name): bool => $anyPosition
             ? \in_array($name, $keyColumns, true)
             : ($keyColumns[0] ?? null) === $name;
