@@ -26,11 +26,13 @@ final class Quoter
     private array $aliases = [];
 
     /**
+     * @param non-empty-string $tableAlias Separator between a table and its alias.
      * @psalm-param non-empty-string $quotes
      */
     public function __construct(
         private string $prefix,
         string $quotes,
+        private string $tableAlias = ' AS ',
     ) {
         \strlen($quotes) !== 2 and throw new CompilerException('Invalid quoter quotes, expected 2 characters string');
 
@@ -167,8 +169,9 @@ final class Quoter
 
         // never create table alias to alias associations
         $quoted = \sprintf(
-            '%s AS %s',
+            '%s%s%s',
             $this->identifier($isTable ? $this->prefix . $identifier : $identifier),
+            $isTable ? $this->tableAlias : ' AS ',
             $this->identifier($alias),
         );
 

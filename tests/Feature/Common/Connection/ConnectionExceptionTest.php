@@ -29,7 +29,7 @@ abstract class ConnectionExceptionTest extends BaseConnectionTest
         $driver = $this->wrapDriver();
         $this->configureExceptionsQuery($driver, [$exception]);
 
-        $result = $driver->query('SELECT 42')->fetchColumn(0);
+        $result = $driver->query($this->selectAnswer())->fetchColumn(0);
 
         Assert::same((string) $result, '42');
     }
@@ -46,7 +46,7 @@ abstract class ConnectionExceptionTest extends BaseConnectionTest
         Expect::exception(ConnectionException::class);
 
         try {
-            $driver->query('SELECT 42')->fetchColumn(0);
+            $driver->query($this->selectAnswer())->fetchColumn(0);
         } finally {
             $driver->rollbackTransaction();
         }
@@ -62,7 +62,7 @@ abstract class ConnectionExceptionTest extends BaseConnectionTest
 
         Expect::exception(ConnectionException::class);
 
-        $driver->query('SELECT 42')->fetchColumn(0);
+        $driver->query($this->selectAnswer())->fetchColumn(0);
     }
 
     #[Test]
@@ -75,7 +75,7 @@ abstract class ConnectionExceptionTest extends BaseConnectionTest
 
         Expect::exception(StatementException::class)->withMessageContaining('Test exception 42.');
 
-        $driver->query('SELECT 42')->fetch();
+        $driver->query($this->selectAnswer())->fetch();
     }
 
     private function configureExceptionsQuery(
@@ -88,5 +88,13 @@ abstract class ConnectionExceptionTest extends BaseConnectionTest
             }
             return $statement->execute($params);
         });
+    }
+
+    /**
+     * Oracle before 23ai needs a table to select from.
+     */
+    private function selectAnswer(): string
+    {
+        return $this->driver->pick(default: 'SELECT 42', oracle: 'SELECT 42 FROM DUAL');
     }
 }

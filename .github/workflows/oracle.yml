@@ -1,0 +1,71 @@
+---
+
+name: oracle
+
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches:
+      - 2.x
+  pull_request: null
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DB_REQUIRED: 1
+
+jobs:
+  oracle:
+    # Outside the shared Testo workflow: pdo_oci needs Oracle Instant Client, which setup-php installs.
+    name: Oracle ${{ matrix.oracle }} · PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        php:
+          - '8.2'
+          - '8.5'
+        oracle:
+          - gvenzl/oracle-free:23-slim-faststart
+        include:
+          - php: '8.4'
+            oracle: gvenzl/oracle-xe:21-slim-faststart
+    steps:
+      - name: 📦 Check out the codebase
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 🛠️ Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo, pdo_sqlite, pdo_oci, mbstring
+          ini-values: error_reporting=E_ALL, memory_limit=-1
+          coverage: none
+
+      - name: 📥 Install dependencies with composer
+        uses: ramsey/composer-install@v4
+        env:
+          COMPOSER_ROOT_VERSION: 2.x-dev
+        with:
+          dependency-versions: locked
+
+      - name: 🛢️ Start Oracle
+        env:
+          DB_ORACLE_IMAGE: ${{ matrix.oracle }}
+          # Oracle XE names its pluggable database XEPDB1, Oracle Free names it FREEPDB1.
+          DB_ORACLE_DATABASE: ${{ startsWith(matrix.oracle, 'gvenzl/oracle-xe') && 'XEPDB1' || 'FREEPDB1' }}
+        run: composer db:up -- oracle
+
+      - name: 🧪 Oracle tests
+        env:
+          DB_ORACLE_DATABASE: ${{ startsWith(matrix.oracle, 'gvenzl/oracle-xe') && 'XEPDB1' || 'FREEPDB1' }}
+        run: composer test:oracle
+
+...

@@ -6,6 +6,7 @@ namespace Cycle\Database\Tests\Unit\Driver;
 
 use Cycle\Database\Driver\Driver;
 use Cycle\Database\Driver\MySQL\MySQLDriver;
+use Cycle\Database\Driver\Oracle\OracleDriver;
 use Cycle\Database\Driver\Postgres\PostgresDriver;
 use Cycle\Database\Driver\SQLite\SQLiteDriver;
 use Cycle\Database\Driver\SQLServer\SQLServerDriver;
@@ -137,6 +138,79 @@ final class MapExceptionTest
             '08S01',
             'SQLSTATE[08S01]: [Microsoft][ODBC Driver 18 for SQL Server]Поставщик TCP: Удаленный хост принудительно разорвал существующее подключение.',
             StatementException\ConnectionException::class,
+        ];
+    }
+
+    public function oracleProvider(): iterable
+    {
+        yield 'unique violation printing the duplicate key' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 1 OCIStmtExecute: ORA-00001: unique constraint (SPIRAL.SYS_C0012769) violated on table SPIRAL.p columns (id)\nORA-03301: (ORA-00001 details) row with column values (id:1) already exists\nHelp: https://docs.oracle.com/error-help/db/ora-00001/\n (/tmp/pear/temp/pdo_oci/oci_driver.c:338)",
+            StatementException\ConstrainException::class,
+            null,
+            1,
+        ];
+        yield 'not null violation on a column called connection' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 1400 OCIStmtExecute: ORA-01400: cannot insert NULL into (\"SPIRAL\".\"p\".\"connection\")\nHelp: https://docs.oracle.com/error-help/db/ora-01400/\n (/tmp/pear/temp/pdo_oci/oci_driver.c:338)",
+            StatementException\ConstrainException::class,
+            null,
+            1400,
+        ];
+        yield 'check violation' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 2290 OCIStmtExecute: ORA-02290: check constraint (SPIRAL.SYS_C0012768) violated\nHelp: https://docs.oracle.com/error-help/db/ora-02290/\n (/tmp/pear/temp/pdo_oci/oci_driver.c:338)",
+            StatementException\ConstrainException::class,
+            null,
+            2290,
+        ];
+        yield 'parent key not found' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 2291 OCIStmtExecute: ORA-02291: integrity constraint (SPIRAL.SYS_C0012770) violated - parent key not found\nHelp: https://docs.oracle.com/error-help/db/ora-02291/\n (/tmp/pear/temp/pdo_oci/oci_driver.c:338)",
+            StatementException\ConstrainException::class,
+            null,
+            2291,
+        ];
+        yield 'value too large is a data error, not a violation' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 12899 OCIStmtExecute: ORA-12899: value too large for column \"SPIRAL\".\"p\".\"connection\" (actual: 14, maximum: 10)\nHelp: https://docs.oracle.com/error-help/db/ora-12899/\n (/tmp/pear/temp/pdo_oci/oci_driver.c:338)",
+            StatementException::class,
+            null,
+            12899,
+        ];
+        yield 'missing table whose name contains "connections"' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 942 OCIStmtExecute: ORA-00942: table or view \"SPIRAL\".\"no_such_connections\" does not exist\nHelp: https://docs.oracle.com/error-help/db/ora-00942/\n (/tmp/pear/temp/pdo_oci/oci_statement.c:165)",
+            StatementException::class,
+            null,
+            942,
+        ];
+        yield 'too many open cursors is not a lost connection' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 1000 OCIStmtExecute: ORA-01000: maximum open cursors for session exceeded\nHelp: https://docs.oracle.com/error-help/db/ora-01000/\n (/tmp/pear/temp/pdo_oci/oci_statement.c:165)",
+            StatementException::class,
+            null,
+            1000,
+        ];
+        // A connection-time failure has no errorInfo: the ORA number is in the code and the message.
+        yield 'no listener' => [
+            'HY000',
+            "SQLSTATE[HY000]: pdo_oci_handle_factory: ORA-12541: Cannot connect. No listener at host 127.0.0.1 port 11599.\nHelp: https://docs.oracle.com/error-help/db/ora-12541/\n (/tmp/pear/temp/pdo_oci/oci_driver.c:774)",
+            StatementException\ConnectionException::class,
+            12541,
+        ];
+        yield 'wrong password is not a connection to retry' => [
+            'HY000',
+            "SQLSTATE[HY000]: OCISessionBegin: ORA-01017: invalid credential or not authorized; logon denied\nHelp: https://docs.oracle.com/error-help/db/ora-01017/\n (/tmp/pear/temp/pdo_oci/oci_driver.c:833)",
+            StatementException::class,
+            1017,
+        ];
+        yield 'end of file on the communication channel' => [
+            'HY000',
+            "SQLSTATE[HY000]: General error: 3113 OCIStmtExecute: ORA-03113: end-of-file on communication channel\nHelp: https://docs.oracle.com/error-help/db/ora-03113/",
+            StatementException\ConnectionException::class,
+            null,
+            3113,
         ];
     }
 
@@ -379,6 +453,17 @@ final class MapExceptionTest
         ?int $driverCode = null,
     ): void {
         $this->assertMapsTo(SQLServerDriver::class, $sqlState, $message, $expected, $code, $driverCode);
+    }
+
+    #[DataProvider('oracleProvider')]
+    public function testOracle(
+        string $sqlState,
+        string $message,
+        string $expected,
+        int|string|null $code = null,
+        ?int $driverCode = null,
+    ): void {
+        $this->assertMapsTo(OracleDriver::class, $sqlState, $message, $expected, $code, $driverCode);
     }
 
     #[DataProvider('mySQLProvider')]

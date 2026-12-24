@@ -394,7 +394,7 @@ final class NestedQueriesTest extends DatabaseTestCase
         );
 
         SqlAssert::same($select, 'SELECT * FROM {prefix_table} AS {u} WHERE {type} = ? OR {prefix_table}.{id} < ?
-                     EXCEPT
+                     ' . $this->except() . '
                      (SELECT * FROM {prefix_2_table} AS {u} WHERE {type} = ? OR {prefix_2_table}.{id} > ?)');
 
         SqlAssert::sameParameters($select, [
@@ -421,7 +421,7 @@ final class NestedQueriesTest extends DatabaseTestCase
         );
 
         SqlAssert::same($select, 'SELECT * FROM {prefix_table} AS {u} WHERE {type} = ? OR {prefix_table}.{id} < ?
-                     EXCEPT ALL
+                     ' . $this->except() . ' ALL
                      (SELECT * FROM {prefix_2_table} AS {u} WHERE {type} = ? OR {prefix_2_table}.{id} > ?)');
 
         SqlAssert::sameParameters($select, [
@@ -453,9 +453,9 @@ final class NestedQueriesTest extends DatabaseTestCase
         );
 
         SqlAssert::same($select, 'SELECT * FROM {prefix_table} AS {u} WHERE {type} = ? OR {prefix_table}.{id} < ?
-                     EXCEPT
+                     ' . $this->except() . '
                      (SELECT * FROM {prefix_2_table} AS {u} WHERE {type} = ? OR {prefix_2_table}.{id} > ?)
-                     EXCEPT ALL
+                     ' . $this->except() . ' ALL
                      (SELECT * FROM {prefix_3_table} WHERE {x} IN (?, ?, ?))');
 
         SqlAssert::sameParameters($select, [
@@ -506,5 +506,13 @@ final class NestedQueriesTest extends DatabaseTestCase
             true,
             100,
         ]);
+    }
+
+    /**
+     * Oracle before 21c knows `EXCEPT` as `MINUS`.
+     */
+    private function except(): string
+    {
+        return $this->driver->pick(default: 'EXCEPT', oracle: 'MINUS');
     }
 }

@@ -8,6 +8,7 @@
         "dbal",
         "query-builder",
         "mysql",
+        "oracle",
         "postgresql",
         "sqlite",
         "sqlserver"
@@ -134,6 +135,10 @@
         ],
         "test:mysql": "testo --suite=Feature/MySQL --suite=Regression/MySQL",
         "test:new-case": "cycle-testing new-case --template=database",
+        "test:oracle": [
+            "@putenv DB_DRIVERS=oracle",
+            "testo --suite=Feature/Oracle --suite=Regression/Oracle"
+        ],
         "test:postgres": "testo --suite=Feature/Postgres --suite=Regression/Postgres",
         "test:sqlite": "testo --suite=Feature/SQLite --suite=Regression/SQLite",
         "test:sqlserver": "testo --suite=Feature/SQLServer --suite=Regression/SQLServer",
