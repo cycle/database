@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.24.2](https://github.com/cycle/database/compare/2.24.1...2.24.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **Driver:** throw when PDO fails to quote a value or prepare a statement ([#347](https://github.com/cycle/database/issues/347)) ([1c5776f](https://github.com/cycle/database/commit/1c5776f78ad7e6a2cfb7bc65a483bbcc2b09addc))
+* **MySQL:** add an auto-increment column together with its index ([#279](https://github.com/cycle/database/issues/279)) ([6af32c1](https://github.com/cycle/database/commit/6af32c122d690e7d273c6636917eb25ccb98aa88))
+* **MySQL:** render CURRENT_TIMESTAMP with the column's fractional seconds precision ([#278](https://github.com/cycle/database/issues/278)) ([c709344](https://github.com/cycle/database/commit/c70934414fc2f8b928b3e8a1f57945984aa7afd3))
+* **Query:** reject an empty array of conditions for a column ([#343](https://github.com/cycle/database/issues/343)) ([cd05b37](https://github.com/cycle/database/commit/cd05b3727248855cf90ae86f1631c680a89de2b4))
+
+
+### Code Refactoring
+
+* mark parameters that reach SQL as text as Psalm taint sinks ([#345](https://github.com/cycle/database/issues/345)) ([30cbd6b](https://github.com/cycle/database/commit/30cbd6b50cf3b512e918938da10693088a09e60f))
+* **Schema:** collect foreign key columns in separate arrays ([30cbd6b](https://github.com/cycle/database/commit/30cbd6b50cf3b512e918938da10693088a09e60f))
+
 ## [2.24.1](https://github.com/cycle/database/compare/2.24.0...2.24.1) (2026-12-21)
 
 
