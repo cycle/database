@@ -43,6 +43,7 @@ class UpdateQuery extends ActiveQuery
      * Change target table.
      *
      * @psalm-param non-empty-string $table Table name without prefix.
+     * @psalm-taint-sink sql $table
      */
     public function in(string $table): self
     {
@@ -66,6 +67,7 @@ class UpdateQuery extends ActiveQuery
      * Set update value.
      *
      * @psalm-param non-empty-string $column
+     * @psalm-taint-sink sql $column
      */
     public function set(string $column, mixed $value): self
     {

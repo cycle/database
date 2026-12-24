@@ -31,6 +31,7 @@ class Expression implements FragmentInterface
 
     /**
      * @psalm-param non-empty-string $statement
+     * @psalm-taint-sink sql $statement
      */
     public function __construct(string $statement, mixed ...$parameters)
     {

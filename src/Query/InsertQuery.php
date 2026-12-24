@@ -37,6 +37,7 @@ class InsertQuery extends ActiveQuery
      * Set target insertion table.
      *
      * @psalm-param non-empty-string $into
+     * @psalm-taint-sink sql $into
      */
     public function into(string $into): self
     {
@@ -53,6 +54,7 @@ class InsertQuery extends ActiveQuery
      * $insert->columns(["name", "email"]);
      * $insert->columns("name", "email");
      * $insert->columns("name, email");
+     * @psalm-taint-sink sql $columns
      */
     public function columns(array|string ...$columns): self
     {

@@ -113,6 +113,7 @@ final class Database implements DatabaseInterface
 
     /**
      * @psalm-param non-empty-string $name
+     * @psalm-taint-sink sql $name
      */
     public function table(string $name): Table
     {
@@ -158,6 +159,7 @@ final class Database implements DatabaseInterface
 
     /**
      * @psalm-param non-empty-string $query
+     * @psalm-taint-sink sql $query
      */
     public function execute(string $query, array $parameters = []): int
     {
@@ -167,6 +169,7 @@ final class Database implements DatabaseInterface
 
     /**
      * @psalm-param non-empty-string $query
+     * @psalm-taint-sink sql $query
      */
     public function query(string $query, array $parameters = []): StatementInterface
     {
@@ -208,6 +211,9 @@ final class Database implements DatabaseInterface
         return $driver->cursor($sql, $parameters->getParameters(), $options, $mode);
     }
 
+    /**
+     * @psalm-taint-sink sql $table
+     */
     public function insert(?string $table = null): InsertQuery
     {
         return $this->getDriver(self::WRITE)
@@ -215,6 +221,9 @@ final class Database implements DatabaseInterface
             ->insertQuery($this->prefix, $table);
     }
 
+    /**
+     * @psalm-taint-sink sql $table
+     */
     public function update(?string $table = null, array $values = [], array $where = []): UpdateQuery
     {
         return $this->getDriver(self::WRITE)
@@ -222,6 +231,9 @@ final class Database implements DatabaseInterface
             ->updateQuery($this->prefix, $table, $where, $values);
     }
 
+    /**
+     * @psalm-taint-sink sql $table
+     */
     public function delete(?string $table = null, array $where = []): DeleteQuery
     {
         return $this->getDriver(self::WRITE)
@@ -229,6 +241,9 @@ final class Database implements DatabaseInterface
             ->deleteQuery($this->prefix, $table, $where);
     }
 
+    /**
+     * @psalm-taint-sink sql $columns
+     */
     public function select(mixed $columns = '*'): SelectQuery
     {
         $arguments = \func_get_args();

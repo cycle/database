@@ -44,6 +44,7 @@ class DeleteQuery extends ActiveQuery
      * Change target table.
      *
      * @psalm-param non-empty-string $into Table name without prefix.
+     * @psalm-taint-sink sql $into
      */
     public function from(string $into): self
     {

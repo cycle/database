@@ -192,6 +192,7 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
 
     /**
      * @psalm-return non-empty-string
+     * @psalm-taint-escape sql
      */
     public function quote(mixed $value, int $type = \PDO::PARAM_STR): string
     {
@@ -213,6 +214,7 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
      * @psalm-param non-empty-string $statement
      *
      * @throws StatementException
+     * @psalm-taint-sink sql $statement
      */
     public function query(string $statement, array $parameters = []): StatementInterface
     {
@@ -226,6 +228,7 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
      *
      * @throws StatementException
      * @throws ReadonlyConnectionException
+     * @psalm-taint-sink sql $query
      */
     public function execute(string $query, array $parameters = []): int
     {

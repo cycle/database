@@ -76,6 +76,9 @@ trait JoinTrait
      *                                    parameters allowed) or closure.
      *
      * @throws BuilderException
+     * @psalm-taint-sink sql $type
+     * @psalm-taint-sink sql $outer
+     * @psalm-taint-sink sql $alias
      */
     public function join(
         ActiveQuery|string $type,
@@ -112,6 +115,8 @@ trait JoinTrait
      * @param string             $alias Joined table or query alias.
      *
      * @throws BuilderException
+     * @psalm-taint-sink sql $outer
+     * @psalm-taint-sink sql $alias
      */
     public function innerJoin(ActiveQuery|string $outer, ?string $alias = null): self
     {
@@ -138,6 +143,8 @@ trait JoinTrait
      *                                    parameters allowed) or closure.
      *
      * @throws BuilderException
+     * @psalm-taint-sink sql $outer
+     * @psalm-taint-sink sql $alias
      */
     public function rightJoin(ActiveQuery|string $outer, ?string $alias = null, mixed $on = null): self
     {
@@ -163,6 +170,8 @@ trait JoinTrait
      * @param string             $alias Joined table or query alias.
      *
      * @throws BuilderException
+     * @psalm-taint-sink sql $outer
+     * @psalm-taint-sink sql $alias
      */
     public function leftJoin(ActiveQuery|string $outer, ?string $alias = null): self
     {
@@ -190,6 +199,8 @@ trait JoinTrait
      * @return $this
      * @throws BuilderException
      *
+     * @psalm-taint-sink sql $outer
+     * @psalm-taint-sink sql $alias
      */
     public function fullJoin(ActiveQuery|string $outer, ?string $alias = null): self
     {
