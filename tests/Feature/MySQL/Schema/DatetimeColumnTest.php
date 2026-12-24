@@ -6,7 +6,9 @@ namespace Cycle\Database\Tests\Feature\MySQL\Schema;
 
 use Cycle\Database\Driver\Handler;
 use Cycle\Database\Exception\HandlerException;
+use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
+use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Schema\AbstractColumn;
 use Cycle\Database\Tests\Feature\Common\Schema\DatetimeColumnTest as CommonClass;
 use Cycle\Testing\Database\Assert\SchemaAssert;
@@ -25,6 +27,15 @@ final class DatetimeColumnTest extends CommonClass
         yield 'datetime(6)' => ['datetime', 6];
         yield 'datetime(3)' => ['datetime', 3];
         yield 'timestamp(6)' => ['timestamp', 6];
+    }
+
+    public static function currentTimestampFragmentProvider(): iterable
+    {
+        yield 'CURRENT_TIMESTAMP(6)' => [new Fragment('CURRENT_TIMESTAMP(6)')];
+        yield 'lowercase' => [new Fragment('current_timestamp')];
+        yield 'NOW()' => [new Fragment('NOW()')];
+        yield 'in parentheses with spaces' => [new Fragment('( now( 6 ) )')];
+        yield 'expression' => [new Expression('NOW()')];
     }
 
     #[Test]
@@ -166,17 +177,39 @@ final class DatetimeColumnTest extends CommonClass
     }
 
     #[Test]
-    public function testCurrentTimestampFragmentWithSizeHasNoChangesAfterSave(): void
+    #[DataProvider('currentTimestampFragmentProvider')]
+    public function testCurrentTimestampFragmentWithSizeHasNoChangesAfterSave(FragmentInterface $default): void
     {
         $schema = $this->schema('table');
         $schema->primary('id');
-        $schema->datetime('target', size: 6)->nullable(false)->defaultValue(new Fragment('CURRENT_TIMESTAMP(6)'));
+        $schema->datetime('target', size: 6)->nullable(false)->defaultValue($default);
         $schema->save(Handler::DO_ALL);
 
         SchemaAssert::sameAsInDb($schema);
 
         $saved = $this->schema('table');
-        $saved->datetime('target', size: 6)->nullable(false)->defaultValue(new Fragment('CURRENT_TIMESTAMP(6)'));
+        Assert::same($saved->column('target')->getSize(), 6);
+        $saved->datetime('target', size: 6)->nullable(false)->defaultValue($default);
         Assert::false($saved->getComparator()->hasChanges());
+
+        $this->database->table('table')->insertOne(['id' => 1]);
+        Assert::notNull($this->database->table('table')->select('target')->fetchAll()[0]['target']);
+    }
+
+    #[Test]
+    public function testExistingExpressionDefaultIsReflected(): void
+    {
+        $this->database->execute(
+            'CREATE TABLE `table` (
+                `id` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                `target` datetime(6) NOT NULL DEFAULT (now(6))
+            )',
+        );
+
+        $schema = $this->schema('table');
+        Assert::equals($schema->column('target')->getDefaultValue(), new Fragment(AbstractColumn::DATETIME_NOW));
+
+        $schema->datetime('target', size: 6)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
+        Assert::false($schema->getComparator()->hasChanges());
     }
 }

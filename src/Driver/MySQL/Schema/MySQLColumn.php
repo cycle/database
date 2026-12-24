@@ -48,9 +48,10 @@ class MySQLColumn extends AbstractColumn
     protected const STRING_TYPES = ['varchar', 'char', 'text', 'tinytext', 'mediumtext', 'longtext', 'enum', 'set'];
 
     /**
-     * Spellings of the current timestamp, with or without the fractional seconds precision.
+     * Spellings of the current timestamp, with or without the fractional seconds precision,
+     * optionally wrapped in parentheses as an expression default.
      */
-    private const CURRENT_TIMESTAMP_PATTERN = '/^(?:(?:current_timestamp|localtime|localtimestamp)(?:\(\d*\))?|now\(\d*\))$/i';
+    private const CURRENT_TIMESTAMP_PATTERN = '/^\s*(\(\s*)?(?:(?:current_timestamp|localtime|localtimestamp)(?:\s*\(\s*\d*\s*\))?|now\s*\(\s*\d*\s*\))(?(1)\s*\))\s*$/iD';
 
     protected array $mapping = [
         //Primary sequences
@@ -507,15 +508,19 @@ class MySQLColumn extends AbstractColumn
     #[\Override]
     public function getDefaultValue(): mixed
     {
-        // A raw Fragment('CURRENT_TIMESTAMP(6)') or Fragment('now()') is DATETIME_NOW: it gets the column's
+        // A raw Fragment('CURRENT_TIMESTAMP(6)') or Expression('now()') is DATETIME_NOW: it gets the column's
         // precision when rendered and equals the reflected default when compared.
-        if (
-            $this->defaultValue instanceof Fragment
-            && ($this->defaultValue->getTokens()['parameters'] ?? []) === []
-            && \in_array($this->type, ['datetime', 'timestamp'], true)
-            && \preg_match(self::CURRENT_TIMESTAMP_PATTERN, (string) $this->defaultValue) === 1
-        ) {
-            return new Fragment(self::DATETIME_NOW);
+        if ($this->defaultValue instanceof FragmentInterface && \in_array($this->type, ['time', 'datetime', 'timestamp'], true)) {
+            $tokens = $this->defaultValue->getTokens();
+            $sql = match (true) {
+                \is_string($tokens['fragment'] ?? null) => $tokens['fragment'],
+                \is_string($tokens['expression'] ?? null) => $tokens['expression'],
+                default => '',
+            };
+
+            if (($tokens['parameters'] ?? []) === [] && \preg_match(self::CURRENT_TIMESTAMP_PATTERN, $sql) === 1) {
+                return new Fragment(self::DATETIME_NOW);
+            }
         }
 
         return parent::getDefaultValue();
@@ -550,8 +555,9 @@ class MySQLColumn extends AbstractColumn
     {
         $defaultValue = parent::quoteDefault($driver);
 
-        // MySQL requires CURRENT_TIMESTAMP to carry the column's fractional seconds precision.
-        if ($this->size > 0 && $defaultValue === self::DATETIME_NOW && \in_array($this->type, ['datetime', 'timestamp'], true)) {
+        // MySQL rejects CURRENT_TIMESTAMP without the column's fractional seconds precision; MariaDB, which also allows it
+        // on time columns, would drop the precision.
+        if ($this->size > 0 && $defaultValue === self::DATETIME_NOW && \in_array($this->type, ['time', 'datetime', 'timestamp'], true)) {
             return self::DATETIME_NOW . "({$this->size})";
         }
 
