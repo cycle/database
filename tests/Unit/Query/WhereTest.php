@@ -123,6 +123,72 @@ final class WhereTest
         Assert::same($rejected, \count($builds));
     }
 
+    public function rejectsAnEmptyArrayOfConditionsForAColumn(): void
+    {
+        $builds = [
+            fn() => $this->db->select()->from('t')->where(['a' => []]),
+            fn() => $this->db->select()->from('t')->where(['b' => 1, 'a' => []]),
+            fn() => $this->db->select()->from('t')->orWhere(['a' => []]),
+            fn() => $this->db->select()->from('t')->where(['@or' => [['a' => []], ['b' => 2]]]),
+            fn() => $this->db->select()->from('t')->having(['a' => []]),
+            fn() => $this->db->select()->from('t')->join('LEFT', 'u')->on(['a' => []]),
+            fn() => $this->db->update('t', ['a' => 1])->where(['a' => []]),
+            fn() => $this->db->delete('t')->where(['a' => []]),
+            fn() => $this->db->delete('t', ['a' => []]),
+        ];
+
+        $rejected = 0;
+        foreach ($builds as $build) {
+            try {
+                $build();
+            } catch (BuilderException $e) {
+                Assert::same($e->getMessage(), 'Empty array of conditions for column `a`');
+                ++$rejected;
+            }
+        }
+
+        Assert::same($rejected, \count($builds));
+    }
+
+    #[DataSet([['@or' => []], 'Group `@or` expects a non-empty array of conditions'])]
+    #[DataSet([['@and' => []], 'Group `@and` expects a non-empty array of conditions'])]
+    #[DataSet([['@AND NOT' => []], 'Group `@AND NOT` expects a non-empty array of conditions'])]
+    #[DataSet([['@or' => 'a'], 'Group `@or` expects a non-empty array of conditions'])]
+    #[DataSet([['@or' => [[]]], 'Group `@or` expects every member to be a non-empty array of conditions'])]
+    #[DataSet([['@or' => [['a' => 'x'], []]], 'Group `@or` expects every member to be a non-empty array of conditions'])]
+    #[DataSet([['@or' => [['a' => 'x'], 'b']], 'Group `@or` expects every member to be a non-empty array of conditions'])]
+    #[DataSet([['@and' => [['@or' => []]]], 'Group `@or` expects a non-empty array of conditions'])]
+    public function rejectsAGroupWithoutConditions(array $where, string $message): void
+    {
+        $builds = [
+            fn() => $this->db->select()->from('t')->where($where),
+            fn() => $this->db->select()->from('t')->where(['b' => 1] + $where),
+            fn() => $this->db->select()->from('t')->having($where),
+            fn() => $this->db->select()->from('t')->join('LEFT', 'u')->on($where),
+            fn() => $this->db->update('t', ['a' => 1])->where($where),
+            fn() => $this->db->delete('t')->where($where),
+        ];
+
+        $rejected = 0;
+        foreach ($builds as $build) {
+            try {
+                $build();
+            } catch (BuilderException $e) {
+                Assert::same($e->getMessage(), $message);
+                ++$rejected;
+            }
+        }
+
+        Assert::same($rejected, \count($builds));
+    }
+
+    public function keepsAnEmptyWhereArrayAsNoCondition(): void
+    {
+        $query = $this->db->select()->from('t')->where([]);
+
+        Assert::same($query->sqlStatement(), "SELECT *\nFROM \"t\"");
+    }
+
     public function rejectsANonStringOperatorBeforeTwoValues(): never
     {
         Expect::exception(BuilderException::class)->withMessage('Invalid operator type, string expected');
