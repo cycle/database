@@ -11,6 +11,7 @@ use Cycle\Database\Driver\MySQL\Schema\MySQLColumn;
 use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\FragmentInterface;
+use Cycle\Database\Query\SelectQuery;
 use Testo\Assert;
 use Testo\Data\DataProvider;
 use Testo\Test;
@@ -71,6 +72,7 @@ final class MySQLColumnTest
         yield 'now without parentheses' => [new Fragment('now')];
         yield 'trailing text' => [new Fragment("CURRENT_TIMESTAMP(6)\n-- note")];
         yield 'expression with parameters' => [new Expression('NOW() + ?', 1)];
+        yield 'subquery' => [new SelectQuery(['now'], ['created_at'])];
     }
 
     public static function dateDefaultProvider(): iterable
