@@ -115,7 +115,7 @@ class OracleInsertQuery extends InsertQuery implements ReturningInterface
     private function getPrimaryKey(): ?string
     {
         try {
-            return $this->driver?->getPrimaryKey($this->prefix, $this->table);
+            return $this->driver->getPrimaryKey($this->prefix, $this->table);
         } catch (\Throwable) {
             return null;
         }

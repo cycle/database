@@ -36,7 +36,7 @@ final class OracleStatement implements PDOStatementInterface
         private readonly \PDOStatement|PDOStatementInterface $statement,
     ) {
         // A PDOStatementInterface implementation need not have the property.
-        $this->queryString = \property_exists($statement, 'queryString') ? (string) $statement->queryString : '';
+        $this->queryString = \property_exists($statement, 'queryString') ? $statement->queryString : '';
     }
 
     /**
@@ -56,7 +56,8 @@ final class OracleStatement implements PDOStatementInterface
      */
     public function bindOutput(int|string $param, int $maxLength = 4000): bool
     {
-        $this->bound[$param] = null;
+        // PHP 8.2 pdo_oci leaves an output variable that starts as null untouched; an empty string is filled.
+        $this->bound[$param] = '';
 
         return $this->statement->bindParam(
             $param,
@@ -213,8 +214,8 @@ final class OracleStatement implements PDOStatementInterface
     #[\Override]
     public function getIterator(): \Generator
     {
-        foreach ($this->statement as $key => $row) {
-            yield $key => self::normalizeRow($row);
+        foreach ($this->statement as $row) {
+            yield self::normalizeRow($row);
         }
     }
 

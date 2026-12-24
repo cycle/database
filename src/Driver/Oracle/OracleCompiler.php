@@ -33,13 +33,15 @@ class OracleCompiler extends Compiler implements CachingCompilerInterface
     private const MERGE_SOURCE_ALIAS = 'source';
 
     /**
-     * Parameters go in the order the clause renders them: offset first, then limit.
+     * Parameters go in the order the clause renders them: offset first, then limit. The key is the parent's.
      *
      * @psalm-return non-empty-string
      */
     #[\Override]
     public function hashLimit(QueryParameters $params, array $tokens): string
     {
+        $hash = parent::hashLimit(new QueryParameters(), $tokens);
+
         if ($tokens['offset'] !== null) {
             $params->push(new Parameter($tokens['offset']));
         }
@@ -48,7 +50,7 @@ class OracleCompiler extends Compiler implements CachingCompilerInterface
             $params->push(new Parameter($tokens['limit']));
         }
 
-        return \sprintf('_%d_%d', $tokens['limit'] === null, $tokens['offset'] === null);
+        return $hash;
     }
 
     /**
@@ -184,8 +186,8 @@ class OracleCompiler extends Compiler implements CachingCompilerInterface
 
         $tokens['columns'] === [] and throw new CompilerException('Upsert query must define at least one column.');
 
+        // OnConflict::target() rejects an empty target.
         $conflictColumns = $onConflict->getTarget();
-        $conflictColumns === [] and throw new CompilerException('Upsert query must define a conflict target.');
 
         $target = $this->quoteIdentifier(self::MERGE_TARGET_ALIAS);
         $source = $this->quoteIdentifier(self::MERGE_SOURCE_ALIAS);
@@ -237,10 +239,11 @@ class OracleCompiler extends Compiler implements CachingCompilerInterface
     {
         $selects = [];
         foreach ($rows as $row) {
-            $values = $row instanceof ParameterInterface && $row->isArray() ? $row->getValue() : [$row];
+            // InsertQuery::values() stores every row as a list parameter.
+            \assert($row instanceof ParameterInterface);
 
             $items = [];
-            foreach (\array_values($values) as $i => $value) {
+            foreach ($row->getValue() as $i => $value) {
                 $item = $this->value($params, $q, $value);
                 isset($columns[$i]) and $item .= ' ' . $this->name($params, $q, $columns[$i]);
                 $items[] = $item;
@@ -255,11 +258,10 @@ class OracleCompiler extends Compiler implements CachingCompilerInterface
     /**
      * Append `RETURNING … INTO ?, …`; {@see OracleDriver::executeReturning()} binds the outputs.
      *
-     * @param list<FragmentInterface|non-empty-string|null> $return
+     * @param list<FragmentInterface|non-empty-string> $return
      */
     private function returningInto(QueryParameters $params, Quoter $q, string $query, array $return): string
     {
-        $return = \array_values(\array_filter($return, static fn(mixed $column): bool => $column !== null));
         if ($return === []) {
             return $query;
         }
@@ -273,7 +275,7 @@ class OracleCompiler extends Compiler implements CachingCompilerInterface
                     : $this->quoteIdentifier($column),
                 $return,
             )),
-            \implode(', ', \array_fill(0, \count($return), '?')),
+            \rtrim(\str_repeat('?, ', \count($return)), ', '),
         );
     }
 }

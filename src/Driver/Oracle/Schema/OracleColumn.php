@@ -151,7 +151,7 @@ class OracleColumn extends AbstractColumn
         $column->type = \strtolower((string) \preg_replace('/\(\d+\)/', '', $schema['DATA_TYPE']));
         $column->nullable = $schema['NULLABLE'] === 'Y';
         $column->identity = $schema['IDENTITY_COLUMN'] === 'YES';
-        $column->comment = (string) ($schema['COMMENTS'] ?? '');
+        $column->comment = $schema['COMMENTS'] ?? '';
 
         $precision = $schema['DATA_PRECISION'] === null ? null : (int) $schema['DATA_PRECISION'];
         $scale = $schema['DATA_SCALE'] === null ? null : (int) $schema['DATA_SCALE'];
@@ -220,13 +220,7 @@ class OracleColumn extends AbstractColumn
     #[\Override]
     public function getConstraints(): array
     {
-        $constraints = parent::getConstraints();
-
-        if ($this->enumConstraint !== '') {
-            $constraints[] = $this->enumConstraint;
-        }
-
-        return $constraints;
+        return $this->enumConstraint === '' ? [] : [$this->enumConstraint];
     }
 
     #[\Override]
@@ -349,7 +343,7 @@ class OracleColumn extends AbstractColumn
 
         return match ($this->getAbstractType()) {
             'boolean' => $default ? '1' : '0',
-            'timestamp', 'datetime' => \sprintf(
+            'timestamp' => \sprintf(
                 "TIMESTAMP '%s'",
                 \DateTimeImmutable::createFromInterface($default)
                     ->setTimezone($driver->getTimezone())
@@ -441,7 +435,7 @@ class OracleColumn extends AbstractColumn
             return $matches[1];
         }
 
-        if (\preg_match("/^'(.*)'$/s", $default, $matches) === 1) {
+        if (\preg_match("/^'((?:[^']|'')*)'$/", $default, $matches) === 1) {
             return \str_replace("''", "'", $matches[1]);
         }
 

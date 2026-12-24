@@ -106,9 +106,6 @@ class OracleHandler extends Handler
                 $this->identify($initial),
                 $this->identify($column),
             ));
-
-            // The rename is done: the remaining operations compare against the new name.
-            $initial->setName($column->getName());
         }
 
         // The enum constraint is recreated with the new set of values.
@@ -169,7 +166,7 @@ class OracleHandler extends Handler
         $query = 'SELECT COUNT(*) FROM "USER_CONSTRAINTS" '
             . 'WHERE "TABLE_NAME" = ? AND "CONSTRAINT_NAME" = ? AND "CONSTRAINT_TYPE" = \'U\'';
 
-        if ((bool) $this->driver->query($query, [$table->getFullName(), $index->getName()])->fetchColumn()) {
+        if ((int) $this->driver->query($query, [$table->getFullName(), $index->getName()])->fetchColumn() !== 0) {
             $this->run("ALTER TABLE {$this->identify($table)} DROP CONSTRAINT {$this->identify($index)} DROP INDEX");
             return;
         }

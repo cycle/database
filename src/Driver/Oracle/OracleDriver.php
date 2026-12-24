@@ -239,17 +239,23 @@ class OracleDriver extends Driver
     protected function createPDO(): \PDO|PDOInterface
     {
         $pdo = parent::createPDO();
+        $this->configureSession($pdo);
 
-        // Implicit string conversions follow these formats; they match how the driver binds dates.
+        return $pdo;
+    }
+
+    /**
+     * Implicit string conversions follow these formats; they match how the driver binds dates.
+     */
+    protected function configureSession(\PDO|PDOInterface $pdo): void
+    {
         $pdo->exec(
             "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD HH24:MI:SS'"
             . " NLS_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS.FF'"
             . " NLS_TIMESTAMP_TZ_FORMAT = 'YYYY-MM-DD HH24:MI:SS.FF TZH:TZM'"
             . " NLS_NUMERIC_CHARACTERS = '.,'"
-            . ' TIME_ZONE = ' . $pdo->quote($this->config->timezone),
+            . " TIME_ZONE = '" . \str_replace("'", "''", $this->config->timezone) . "'",
         );
-
-        return $pdo;
     }
 
     /**
@@ -367,7 +373,7 @@ class OracleDriver extends Driver
      */
     private static function lobToHex(mixed $value): string
     {
-        $bytes = \is_resource($value) ? (string) \stream_get_contents($value) : (string) $value;
+        $bytes = (string) (\is_resource($value) ? \stream_get_contents($value) : $value);
 
         \strlen($bytes) <= self::MAX_LOB_BYTES or throw new DriverException(\sprintf(
             'Oracle driver binds at most %d bytes of binary data, %d given.',

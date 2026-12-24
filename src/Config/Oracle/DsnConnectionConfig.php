@@ -23,8 +23,6 @@ class DsnConnectionConfig extends ConnectionConfig implements ProvidesSourceStri
      */
     public string $dsn;
 
-    private ?string $database = null;
-
     /**
      * @param non-empty-string|\Stringable $dsn For example `oci:dbname=//localhost:1521/FREEPDB1;charset=AL32UTF8`.
      * @param non-empty-string|null $user
@@ -46,7 +44,7 @@ class DsnConnectionConfig extends ConnectionConfig implements ProvidesSourceStri
     public function getSourceString(): string
     {
         /** @psalm-suppress ArgumentTypeCoercion */
-        return $this->database ??= DataSourceName::read($this->getDsn(), 'dbname') ?? '*';
+        return DataSourceName::read($this->getDsn(), 'dbname') ?? '*';
     }
 
     #[\Override]

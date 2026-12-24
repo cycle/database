@@ -1372,10 +1372,6 @@
     <ClassMustBeFinal>
       <code><![CDATA[OracleCompiler]]></code>
     </ClassMustBeFinal>
-    <InvalidArgument>
-      <code><![CDATA[$tokens['limit'] === null]]></code>
-      <code><![CDATA[$tokens['offset'] === null]]></code>
-    </InvalidArgument>
     <MixedArgument>
       <code><![CDATA[$return]]></code>
       <code><![CDATA[$return]]></code>
@@ -1385,17 +1381,18 @@
       <code><![CDATA[$tokens['orderBy']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
       <code><![CDATA[$tokens['values']]]></code>
-      <code><![CDATA[$values]]></code>
     </MixedArgument>
     <MixedArrayAccess>
       <code><![CDATA[$tokens['from'][0]]]></code>
       <code><![CDATA[$tokens['values'][0]]]></code>
     </MixedArrayAccess>
+    <MixedArrayOffset>
+      <code><![CDATA[$columns[$i]]]></code>
+    </MixedArrayOffset>
     <MixedAssignment>
+      <code><![CDATA[$i]]></code>
       <code><![CDATA[$return]]></code>
-      <code><![CDATA[$row]]></code>
       <code><![CDATA[$value]]></code>
-      <code><![CDATA[$values]]></code>
     </MixedAssignment>
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$tokens['columns']]]></code>
@@ -1533,7 +1530,6 @@
       <code><![CDATA[$mode]]></code>
     </MixedArgument>
     <MixedAssignment>
-      <code><![CDATA[$key]]></code>
       <code><![CDATA[$row]]></code>
       <code><![CDATA[$row]]></code>
       <code><![CDATA[$row[$key]]]></code>
@@ -1543,9 +1539,6 @@
     <PossiblyNullArgument>
       <code><![CDATA[$class]]></code>
     </PossiblyNullArgument>
-    <RedundantCast>
-      <code><![CDATA[(string) $statement->queryString]]></code>
-    </RedundantCast>
   </file>
   <file src="src/Driver/Oracle/Query/OracleDeleteQuery.php">
     <ClassMustBeFinal>
@@ -1580,6 +1573,7 @@
     <PossiblyNullReference>
       <code><![CDATA[execute]]></code>
       <code><![CDATA[executeReturning]]></code>
+      <code><![CDATA[getPrimaryKey]]></code>
     </PossiblyNullReference>
     <PropertyTypeCoercion>
       <code><![CDATA[\array_values($columns)]]></code>
@@ -1650,9 +1644,6 @@
       <code><![CDATA[$default]]></code>
       <code><![CDATA[$name]]></code>
     </MixedOperand>
-    <RedundantCastGivenDocblockType>
-      <code><![CDATA[(string) ($schema['COMMENTS'] ?? '')]]></code>
-    </RedundantCastGivenDocblockType>
     <UndefinedInterfaceMethod>
       <code><![CDATA[__toString]]></code>
       <code><![CDATA[__toString]]></code>
@@ -1711,7 +1702,6 @@
       <code><![CDATA[$row['INDEX_NAME']]]></code>
       <code><![CDATA[$row['R_COLUMN_NAME']]]></code>
       <code><![CDATA[$row['R_TABLE_NAME']]]></code>
-      <code><![CDATA[$row['SEARCH_CONDITION']]]></code>
       <code><![CDATA[$row['SEARCH_CONDITION']]]></code>
       <code><![CDATA[$schema['COLUMN_NAME']]]></code>
     </MixedArrayAccess>

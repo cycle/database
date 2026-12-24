@@ -27,12 +27,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php:
-          - '8.2'
-          - '8.5'
-        oracle:
-          - gvenzl/oracle-free:23-slim-faststart
+        # setup-php has no pdo_oci build for PHP 8.5 yet.
         include:
+          - php: '8.2'
+            oracle: gvenzl/oracle-free:23-slim-faststart
+          - php: '8.4'
+            oracle: gvenzl/oracle-free:23-slim-faststart
+            coverage: true
           - php: '8.4'
             oracle: gvenzl/oracle-xe:21-slim-faststart
     steps:
@@ -43,11 +44,14 @@ jobs:
 
       - name: 🛠️ Setup PHP ${{ matrix.php }}
         uses: shivammathur/setup-php@v2
+        env:
+          # A missing pdo_oci fails the step instead of every test.
+          fail-fast: true
         with:
           php-version: ${{ matrix.php }}
           extensions: pdo, pdo_sqlite, pdo_oci, mbstring
           ini-values: error_reporting=E_ALL, memory_limit=-1
-          coverage: none
+          coverage: ${{ matrix.coverage && 'pcov' || 'none' }}
 
       - name: 📥 Install dependencies with composer
         uses: ramsey/composer-install@v4
@@ -66,6 +70,20 @@ jobs:
       - name: 🧪 Oracle tests
         env:
           DB_ORACLE_DATABASE: ${{ startsWith(matrix.oracle, 'gvenzl/oracle-xe') && 'XEPDB1' || 'FREEPDB1' }}
-        run: composer test:oracle
+          DB_DRIVERS: oracle
+          COVERAGE: ${{ matrix.coverage }}
+        run: |
+          args=()
+          [ "$COVERAGE" = true ] && args=(--coverage-clover=runtime/clover-oracle.xml)
+          vendor/bin/testo --suite=Feature/Oracle --suite=Regression/Oracle "${args[@]}"
+
+      - name: 📤 Upload Oracle coverage to Codecov
+        if: ${{ !cancelled() && matrix.coverage && hashFiles('runtime/clover-oracle.xml') != '' }}
+        continue-on-error: true
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: runtime/clover-oracle.xml
+          flags: oracle
 
 ...

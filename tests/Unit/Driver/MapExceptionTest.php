@@ -455,6 +455,60 @@ final class MapExceptionTest
         $this->assertMapsTo(SQLServerDriver::class, $sqlState, $message, $expected, $code, $driverCode);
     }
 
+    /**
+     * Synthetic exceptions on the edges of the Oracle classification: the number in errorInfo wins, and
+     * the message is read only when errorInfo has no positive integer.
+     */
+    public function oracleEdgeProvider(): iterable
+    {
+        yield 'errorInfo number wins over the message' => [
+            'HY000',
+            'SQLSTATE[HY000]: General error: ORA-03113: end-of-file on communication channel',
+            StatementException\ConstrainException::class,
+            null,
+            1,
+        ];
+        yield 'zero errorInfo number falls back to the message' => [
+            'HY000',
+            'SQLSTATE[HY000]: General error: ORA-00001: unique constraint (SPIRAL.SYS_C1) violated',
+            StatementException\ConstrainException::class,
+            null,
+            0,
+        ];
+        yield 'neither a number nor an ORA code' => [
+            'HY000',
+            'SQLSTATE[HY000]: General error: ORA-1: short',
+            StatementException::class,
+        ];
+    }
+
+    public function testOracleReadsAStringNumberFromTheMessage(): void
+    {
+        $exception = new \PDOException('SQLSTATE[HY000]: General error: ORA-03113: end-of-file on communication channel');
+        $exception->errorInfo = ['HY000', '1', $exception->getMessage()];
+
+        Assert::same($this->map(OracleDriver::class, $exception)::class, StatementException\ConnectionException::class);
+    }
+
+    public function testOracleReadsAnyExceptionMessage(): void
+    {
+        $mapped = $this->map(OracleDriver::class, new \RuntimeException('ORA-03114: not connected to ORACLE'));
+
+        Assert::same($mapped::class, StatementException\ConnectionException::class);
+        Assert::same($this->map(OracleDriver::class, new \RuntimeException('no code'))::class, StatementException::class);
+    }
+
+    #[DataProvider('oracleEdgeProvider')]
+    public function testOracleEdges(
+        string $sqlState,
+        string $message,
+        string $expected,
+        int|string|null $code = null,
+        ?int $driverCode = null,
+    ): void {
+        $this->assertMapsTo(OracleDriver::class, $sqlState, $message, $expected, $code, $driverCode);
+    }
+
     #[DataProvider('oracleProvider')]
     public function testOracle(
         string $sqlState,
