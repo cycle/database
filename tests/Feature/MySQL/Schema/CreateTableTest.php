@@ -7,16 +7,19 @@ namespace Cycle\Database\Tests\Feature\MySQL\Schema;
 use Cycle\Database\Exception\SchemaException;
 use Cycle\Database\Tests\Feature\Common\Schema\CreateTableTest as CommonClass;
 use Cycle\Testing\Database\Assert\SchemaAssert;
+use Cycle\Testing\Database\Attribute\ExceptDriver;
 use Cycle\Testing\Database\Attribute\OnlyDriver;
 use Cycle\Testing\Database\Driver;
 use Testo\Assert;
 use Testo\Expect;
 use Testo\Test;
 
-#[OnlyDriver(Driver::MySQL)]
+#[OnlyDriver(Driver::MySQL, Driver::MariaDB)]
 final class CreateTableTest extends CommonClass
 {
     #[Test]
+    // MariaDB keeps JSON as longtext with a json_valid() check, and the column is reflected as longtext.
+    #[ExceptDriver(Driver::MariaDB)]
     public function testMultipleColumnsWithJson(): void
     {
         $schema = $this->schema('table');

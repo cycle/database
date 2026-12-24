@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6dbcbd88250177b184f1c6273f528223",
+    "content-hash": "f3553e310cebba90fabbd2a919c5cb31",
     "packages": [
         {
             "name": "psr/container",
@@ -815,25 +815,27 @@
         },
         {
             "name": "cycle/testing",
-            "version": "0.1.2",
+            "version": "1.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cycle/testing.git",
-                "reference": "d97a886a507d6232032b67a3afb3c549b403e2c9"
+                "reference": "be6ec0f7804af6eeeee39873c658d2a40ca184f2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cycle/testing/zipball/d97a886a507d6232032b67a3afb3c549b403e2c9",
-                "reference": "d97a886a507d6232032b67a3afb3c549b403e2c9",
+                "url": "https://api.github.com/repos/cycle/testing/zipball/be6ec0f7804af6eeeee39873c658d2a40ca184f2",
+                "reference": "be6ec0f7804af6eeeee39873c658d2a40ca184f2",
                 "shasum": ""
             },
             "require": {
                 "buggregator/trap": "^1.20",
                 "cycle/database": "^2.23",
+                "ext-filter": "*",
+                "ext-pdo": "*",
                 "php": ">=8.2",
                 "psr/container": "^1.1 || ^2",
                 "psr/log": "^2 || ^3",
-                "testo/testo": "^0.10.60"
+                "testo/testo": "^0.10.63"
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.9",
@@ -844,6 +846,7 @@
                 "doctrine/collections": "^2.6 || ^3.0",
                 "llm/skills": "^1.20",
                 "mockery/mockery": "^1.6",
+                "roxblnfk/unpoly": "^1.8",
                 "testo/bridge-mockery": "^0.1.2"
             },
             "suggest": {
@@ -881,7 +884,7 @@
             ],
             "authors": [
                 {
-                    "name": "Aleksei Gagarin (roxblnfk)",
+                    "name": "Aleksei Gagarin",
                     "homepage": "https://github.com/roxblnfk"
                 }
             ],
@@ -889,13 +892,16 @@
             "homepage": "https://cycle-orm.dev",
             "keywords": [
                 "cycle",
+                "cycle-orm",
                 "database",
-                "dev",
                 "orm",
+                "test-harness",
                 "testing",
                 "testo"
             ],
             "support": {
+                "chat": "https://discord.gg/spiralphp",
+                "docs": "https://cycle-orm.dev/docs",
                 "issues": "https://github.com/cycle/testing/issues",
                 "source": "https://github.com/cycle/testing"
             },
@@ -905,8 +911,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T11:08:05+00:00",
-            "published-time": "2026-11-21T11:08:18+00:00"
+            "time": "2026-12-24T21:57:18+00:00",
+            "published-time": "2026-12-24T21:57:36+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
@@ -3117,16 +3123,16 @@
         },
         {
             "name": "testo/codecov",
-            "version": "0.2.6",
+            "version": "0.2.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-testo/codecov.git",
-                "reference": "8d2de354b9874423e278a3eb71a3e76cd8628686"
+                "reference": "fc2ebb8dbdf5dc7e5b38319d716ff68fabc3d926"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-testo/codecov/zipball/8d2de354b9874423e278a3eb71a3e76cd8628686",
-                "reference": "8d2de354b9874423e278a3eb71a3e76cd8628686",
+                "url": "https://api.github.com/repos/php-testo/codecov/zipball/fc2ebb8dbdf5dc7e5b38319d716ff68fabc3d926",
+                "reference": "fc2ebb8dbdf5dc7e5b38319d716ff68fabc3d926",
                 "shasum": ""
             },
             "require": {
@@ -3135,7 +3141,7 @@
                 "php": ">=8.2",
                 "testo/data": "^0.1.10",
                 "testo/inline": "^0.1.9",
-                "testo/testo": "0.10.62 - 1"
+                "testo/testo": "0.10.63 - 1"
             },
             "type": "library",
             "extra": {
@@ -3164,7 +3170,7 @@
                 "testo"
             ],
             "support": {
-                "source": "https://github.com/php-testo/codecov/tree/0.2.6"
+                "source": "https://github.com/php-testo/codecov/tree/0.2.7"
             },
             "funding": [
                 {
@@ -3172,8 +3178,8 @@
                     "type": "boosty"
                 }
             ],
-            "time": "2026-11-25T12:26:51+00:00",
-            "published-time": "2026-11-25T12:26:57+00:00"
+            "time": "2026-12-22T19:40:33+00:00",
+            "published-time": "2026-12-22T19:40:39+00:00"
         },
         {
             "name": "testo/convention",
@@ -3581,21 +3587,21 @@
         },
         {
             "name": "testo/repeat",
-            "version": "0.1.9",
+            "version": "0.1.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-testo/repeat.git",
-                "reference": "9d20e475e6fe94d0bb7a43d6ab2b12c69d77a0f5"
+                "reference": "8d2e94c03435d971a4dd2c2bedc5618b2b40ba1e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-testo/repeat/zipball/9d20e475e6fe94d0bb7a43d6ab2b12c69d77a0f5",
-                "reference": "9d20e475e6fe94d0bb7a43d6ab2b12c69d77a0f5",
+                "url": "https://api.github.com/repos/php-testo/repeat/zipball/8d2e94c03435d971a4dd2c2bedc5618b2b40ba1e",
+                "reference": "8d2e94c03435d971a4dd2c2bedc5618b2b40ba1e",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.2",
-                "testo/testo": "0.10.39 - 1"
+                "testo/testo": "0.10.63 - 1"
             },
             "type": "library",
             "extra": {
@@ -3628,7 +3634,7 @@
                 "testo"
             ],
             "support": {
-                "source": "https://github.com/php-testo/repeat/tree/0.1.9"
+                "source": "https://github.com/php-testo/repeat/tree/0.1.10"
             },
             "funding": [
                 {
@@ -3636,8 +3642,8 @@
                     "type": "boosty"
                 }
             ],
-            "time": "2026-08-06T07:42:29+00:00",
-            "published-time": "2026-08-06T07:42:33+00:00"
+            "time": "2026-12-22T19:38:58+00:00",
+            "published-time": "2026-12-22T19:39:03+00:00"
         },
         {
             "name": "testo/retry",
@@ -3819,16 +3825,16 @@
         },
         {
             "name": "testo/testo",
-            "version": "0.10.62",
+            "version": "0.10.63",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-testo/testo.git",
-                "reference": "50ffc8dec3e989b1722a463644dd4bd7fd96864b"
+                "reference": "aa5911c0fbcf99a0fe2dc27379cd5959bf0d2e79"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-testo/testo/zipball/50ffc8dec3e989b1722a463644dd4bd7fd96864b",
-                "reference": "50ffc8dec3e989b1722a463644dd4bd7fd96864b",
+                "url": "https://api.github.com/repos/php-testo/testo/zipball/aa5911c0fbcf99a0fe2dc27379cd5959bf0d2e79",
+                "reference": "aa5911c0fbcf99a0fe2dc27379cd5959bf0d2e79",
                 "shasum": ""
             },
             "require": {
@@ -3847,7 +3853,7 @@
                 "testo/assert": "^0.1.18",
                 "testo/bench": "^0.1.13",
                 "testo/bridge-symfony-console": "^0.1.16",
-                "testo/codecov": "^0.2.6",
+                "testo/codecov": "^0.2.7",
                 "testo/convention": "^0.1.5",
                 "testo/data": "^0.1.10",
                 "testo/error-handler": "^0.1.2",
@@ -3855,7 +3861,7 @@
                 "testo/filter": "^0.1.8",
                 "testo/inline": "^0.1.9",
                 "testo/lifecycle": "^0.1.9",
-                "testo/repeat": "^0.1.9",
+                "testo/repeat": "^0.1.10",
                 "testo/retry": "^0.1.5",
                 "testo/skip": "^0.1.1",
                 "testo/test": "^0.1.8",
@@ -3870,7 +3876,7 @@
                 "llm/skills": "^1.22",
                 "roxblnfk/unpoly": "1.8.2",
                 "testo/bridge-infection": "^0.1.9",
-                "testo/facade": "^0.1.1"
+                "testo/facade": "^0.1.2"
             },
             "suggest": {
                 "ext-libxml": "Required with ext-simplexml to read configuration from XML.",
@@ -3926,8 +3932,8 @@
                     "type": "boosty"
                 }
             ],
-            "time": "2026-11-25T12:25:57+00:00",
-            "published-time": "2026-11-25T12:26:35+00:00"
+            "time": "2026-12-22T19:38:14+00:00",
+            "published-time": "2026-12-22T19:38:34+00:00"
         },
         {
             "name": "yiisoft/injector",

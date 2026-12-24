@@ -55,7 +55,7 @@
     "require-dev": {
         "bamarni/composer-bin-plugin": "^1.9",
         "buggregator/trap": "^1.29",
-        "cycle/testing": "^0.1.2",
+        "cycle/testing": "^1.0",
         "internal/dload": "^1.20",
         "llm/skills": "^1.23",
         "mockery/mockery": "^1.6",
@@ -103,7 +103,7 @@
     "scripts": {
         "cs:diff": "php-cs-fixer fix --dry-run -v --diff --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
         "cs:fix": "php-cs-fixer fix -v --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
-        "db:down": "docker compose -f vendor/cycle/testing/resources/docker/compose.yaml down -v",
+        "db:down": "docker compose -f vendor/cycle/testing/resources/docker/compose.yaml --profile \"*\" down -v",
         "db:up": "docker compose -f vendor/cycle/testing/resources/docker/compose.yaml up -d --wait",
         "infect": [
             "@putenv XDEBUG_MODE=coverage",
@@ -128,6 +128,10 @@
             "tally run"
         ],
         "test": "testo",
+        "test:mariadb": [
+            "@putenv DB_DRIVERS=mariadb",
+            "testo --suite=Feature/MariaDB --suite=Regression/MariaDB"
+        ],
         "test:mysql": "testo --suite=Feature/MySQL --suite=Regression/MySQL",
         "test:new-case": "cycle-testing new-case --template=database",
         "test:postgres": "testo --suite=Feature/Postgres --suite=Regression/Postgres",

@@ -19,7 +19,7 @@ use Testo\Data\DataProvider;
 use Testo\Expect;
 use Testo\Test;
 
-#[OnlyDriver(Driver::MySQL)]
+#[OnlyDriver(Driver::MySQL, Driver::MariaDB)]
 final class DatetimeColumnTest extends CommonClass
 {
     public static function fractionalCurrentTimestampProvider(): iterable

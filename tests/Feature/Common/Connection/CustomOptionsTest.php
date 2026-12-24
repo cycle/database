@@ -15,7 +15,7 @@ use Testo\Assert;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
-#[ExceptDriver(Driver::MySQL)]
+#[ExceptDriver(Driver::MySQL, Driver::MariaDB)]
 class CustomOptionsTest extends DatabaseTestCase
 {
     #[Test]

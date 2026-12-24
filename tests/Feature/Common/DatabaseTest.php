@@ -37,7 +37,8 @@ final class DatabaseTest extends DatabaseTestCase
         $db = $this->db();
         Assert::same($db->getType(), $db->getDriver()->getType());
 
-        Assert::same(\strtolower($db->getType()), $this->driver->value);
+        // MariaDB runs the MySQL driver.
+        Assert::same(\strtolower($db->getType()), $this->driver->pick(mariadb: 'mysql', default: $this->driver->value));
     }
 
     #[Test]

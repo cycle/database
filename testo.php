@@ -16,6 +16,7 @@ return Config::forPackage('cycle/database', root: __DIR__)
         location: new FinderConfig(include: [__DIR__ . '/src']),
         plugins: SuitePlugins::only(new AssertPlugin(), new InlineTestPlugin()),
     ))
-    ->feature('tests/Feature')
+    // MariaDB runs the MySQL driver, so it takes the MySQL folder too.
+    ->feature('tests/Feature', folders: ['mariadb' => 'MySQL'])
     ->regression('tests/Regression')
     ->build();

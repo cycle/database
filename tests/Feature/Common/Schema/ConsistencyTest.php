@@ -10,7 +10,7 @@ use Cycle\Testing\Database\Driver;
 use Testo\Assert;
 use Testo\Test;
 
-#[ExceptDriver(Driver::MySQL, Driver::Postgres)]
+#[ExceptDriver(Driver::MySQL, Driver::MariaDB, Driver::Postgres)]
 class ConsistencyTest extends DatabaseTestCase
 {
     #[Test]
@@ -197,6 +197,8 @@ class ConsistencyTest extends DatabaseTestCase
     }
 
     #[Test]
+    // MariaDB keeps JSON as longtext with a json_valid() check, and the column is reflected as longtext.
+    #[ExceptDriver(Driver::MariaDB)]
     public function testJson(): void
     {
         $schema = $this->schema('table');

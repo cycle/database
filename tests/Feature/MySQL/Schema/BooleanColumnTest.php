@@ -10,7 +10,7 @@ use Cycle\Testing\Database\Driver;
 use Testo\Assert;
 use Testo\Test;
 
-#[OnlyDriver(Driver::MySQL)]
+#[OnlyDriver(Driver::MySQL, Driver::MariaDB)]
 final class BooleanColumnTest extends CommonClass
 {
     #[Test]
@@ -71,7 +71,9 @@ final class BooleanColumnTest extends CommonClass
         $target = $schema->column('target');
 
         Assert::same($column->getSize(), 1);
-        Assert::same($target->getSize(), 4);
+        // MySQL 8 reports an unsigned tinyint without its display width, MariaDB keeps tinyint(1): a boolean.
+        $reflectedSize = $this->driver->pick(mysql: 4, mariadb: 1);
+        Assert::same($target->getSize(), $reflectedSize);
         Assert::false($column->isNullable());
         Assert::false($target->isNullable());
         Assert::true($column->isUnsigned());
@@ -83,11 +85,11 @@ final class BooleanColumnTest extends CommonClass
         $defaultValue = $property->getValue($target);
 
         Assert::same($column->getDefaultValue(), false);
-        Assert::same($target->getDefaultValue(), 0);
+        Assert::same($target->getDefaultValue(), $this->driver->pick(mysql: 0, mariadb: false));
         Assert::same($defaultValue, '0');
         Assert::true($column->compare($target));
         Assert::true($target->compare($column));
         // The size was not changed
-        Assert::same($target->getSize(), 4);
+        Assert::same($target->getSize(), $reflectedSize);
     }
 }

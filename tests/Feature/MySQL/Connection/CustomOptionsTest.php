@@ -12,7 +12,7 @@ use Testo\Assert;
 use Testo\Data\DataProvider;
 use Testo\Test;
 
-#[OnlyDriver(Driver::MySQL)]
+#[OnlyDriver(Driver::MySQL, Driver::MariaDB)]
 final class CustomOptionsTest extends CommonClass
 {
     #[Test]
