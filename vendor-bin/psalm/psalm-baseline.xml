@@ -316,6 +316,11 @@
     <PossiblyNullReference>
       <code><![CDATA[withoutCache]]></code>
     </PossiblyNullReference>
+    <TaintedSql>
+      <code><![CDATA[?string]]></code>
+      <code><![CDATA[?string]]></code>
+      <code><![CDATA[?string]]></code>
+    </TaintedSql>
     <UndefinedInterfaceMethod>
       <code><![CDATA[withoutCache]]></code>
       <code><![CDATA[withoutCache]]></code>
@@ -805,9 +810,19 @@
     </StringIncrement>
     <TaintedSql>
       <code><![CDATA[$query]]></code>
-      <code><![CDATA[$query]]></code>
-      <code><![CDATA[$query]]></code>
-      <code><![CDATA[$query]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
     </TaintedSql>
     <TypeDoesNotContainType>
       <code><![CDATA[$connection instanceof PDOConnectionConfig]]></code>
@@ -3104,6 +3119,11 @@
     <PossiblyUndefinedStringArrayOffset>
       <code><![CDATA[$an_array['statement']]]></code>
     </PossiblyUndefinedStringArrayOffset>
+    <TaintedSql>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+    </TaintedSql>
   </file>
   <file src="src/Injection/JsonExpression.php">
     <ArgumentTypeCoercion>
@@ -3181,6 +3201,9 @@
     <PossiblyNullReference>
       <code><![CDATA[execute]]></code>
     </PossiblyNullReference>
+    <TaintedSql>
+      <code><![CDATA[string]]></code>
+    </TaintedSql>
   </file>
   <file src="src/Query/InsertQuery.php">
     <MissingOverrideAttribute>
@@ -3223,6 +3246,9 @@
     <PropertyTypeCoercion>
       <code><![CDATA[$table ?? '']]></code>
     </PropertyTypeCoercion>
+    <TaintedSql>
+      <code><![CDATA[string]]></code>
+    </TaintedSql>
   </file>
   <file src="src/Query/Interpolator.php">
     <InvalidNullableReturnType>
@@ -3351,6 +3377,9 @@
     <PossiblyNullReference>
       <code><![CDATA[query]]></code>
     </PossiblyNullReference>
+    <TaintedSql>
+      <code><![CDATA[mixed]]></code>
+    </TaintedSql>
   </file>
   <file src="src/Query/Traits/HavingTrait.php">
     <MissingClosureParamType>
@@ -3465,6 +3494,9 @@
     <PossiblyNullReference>
       <code><![CDATA[execute]]></code>
     </PossiblyNullReference>
+    <TaintedSql>
+      <code><![CDATA[string]]></code>
+    </TaintedSql>
   </file>
   <file src="src/Schema/AbstractColumn.php">
     <ArgumentTypeCoercion>
@@ -3829,5 +3861,24 @@
     <MoreSpecificImplementedParamType>
       <code><![CDATA[$name]]></code>
     </MoreSpecificImplementedParamType>
+  </file>
+  <file src="src/DatabaseInterface.php">
+    <TaintedSql>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+    </TaintedSql>
+  </file>
+  <file src="src/Driver/DriverInterface.php">
+    <TaintedSql>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+    </TaintedSql>
   </file>
 </files>

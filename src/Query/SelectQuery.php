@@ -74,6 +74,7 @@ class SelectQuery extends ActiveQuery implements
      *
      * @param bool|FragmentInterface|string $distinct You are only allowed to use string value for
      *                                                Postgres databases.
+     * @psalm-taint-sink sql $distinct
      */
     public function distinct(bool|string|FragmentInterface $distinct = true): self
     {
@@ -95,6 +96,7 @@ class SelectQuery extends ActiveQuery implements
      * ```
      *
      * @see SubQuery
+     * @psalm-taint-sink sql $tables
      */
     public function from(mixed $tables): self
     {
@@ -111,6 +113,7 @@ class SelectQuery extends ActiveQuery implements
     /**
      * Set columns should be fetched as result of SELECT query. Columns can be provided with
      * specified alias (AS construction).
+     * @psalm-taint-sink sql $columns
      */
     public function columns(mixed $columns): self
     {
@@ -153,6 +156,7 @@ class SelectQuery extends ActiveQuery implements
      * $select->orderBy(new Fragment('RAND()'), 'ASC NULLS LAST'); // Postgres specific directions are also supported
      *
      * @param 'ASC'|'DESC'|null $direction Sorting direction
+     * @psalm-taint-sink sql $expression
      */
     public function orderBy(string|FragmentInterface|array $expression, ?string $direction = self::SORT_ASC): self
     {
@@ -176,6 +180,7 @@ class SelectQuery extends ActiveQuery implements
 
     /**
      * Column or expression to group query by.
+     * @psalm-taint-sink sql $expression
      */
     public function groupBy(string|Fragment|Expression $expression): self
     {
@@ -335,6 +340,7 @@ class SelectQuery extends ActiveQuery implements
      * @param non-empty-string $column Column to count by (every column by default).
      *
      * @return int<0, max>
+     * @psalm-taint-sink sql $column
      */
     public function count(string $column = '*', bool $distinct = false): int
     {
@@ -357,6 +363,7 @@ class SelectQuery extends ActiveQuery implements
 
     /**
      * @param non-empty-string $column
+     * @psalm-taint-sink sql $column
      */
     public function avg(string $column): mixed
     {
@@ -365,6 +372,7 @@ class SelectQuery extends ActiveQuery implements
 
     /**
      * @param non-empty-string $column
+     * @psalm-taint-sink sql $column
      */
     public function max(string $column): mixed
     {
@@ -373,6 +381,7 @@ class SelectQuery extends ActiveQuery implements
 
     /**
      * @param non-empty-string $column
+     * @psalm-taint-sink sql $column
      */
     public function min(string $column): mixed
     {
@@ -381,6 +390,7 @@ class SelectQuery extends ActiveQuery implements
 
     /**
      * @param non-empty-string $column
+     * @psalm-taint-sink sql $column
      */
     public function sum(string $column): mixed
     {

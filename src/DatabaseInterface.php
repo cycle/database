@@ -84,6 +84,7 @@ interface DatabaseInterface
 
     /**
      * @psalm-param non-empty-string $name
+     * @psalm-taint-sink sql $name
      */
     public function table(string $name): TableInterface;
 
@@ -94,6 +95,7 @@ interface DatabaseInterface
      * @psalm-param non-empty-string $query
      *
      * @throws StatementException
+     * @psalm-taint-sink sql $query
      */
     public function execute(string $query, array $parameters = []): int;
 
@@ -104,6 +106,7 @@ interface DatabaseInterface
      * @psalm-param non-empty-string $query
      *
      * @throws StatementException
+     * @psalm-taint-sink sql $query
      */
     public function query(string $query, array $parameters = []): StatementInterface;
 
@@ -113,6 +116,7 @@ interface DatabaseInterface
      * @param string $table Table where values should be inserted to.
      *
      * @see self::withoutCache() May be useful to disable query cache for batch inserts.
+     * @psalm-taint-sink sql $table
      */
     public function insert(string $table = ''): InsertQuery;
 
@@ -122,6 +126,7 @@ interface DatabaseInterface
      * @param string $table  Table where rows should be updated in.
      * @param array  $values Initial set of columns to update associated with their values.
      * @param array  $where  Initial set of where rules specified as array.
+     * @psalm-taint-sink sql $table
      */
     public function update(string $table = '', array $values = [], array $where = []): UpdateQuery;
 
@@ -130,6 +135,7 @@ interface DatabaseInterface
      *
      * @param string $table Table where rows should be deleted from.
      * @param array  $where Initial set of where rules specified as array.
+     * @psalm-taint-sink sql $table
      */
     public function delete(string $table = '', array $where = []): DeleteQuery;
 
@@ -137,6 +143,7 @@ interface DatabaseInterface
      * Get instance of SelectBuilder associated with current Database.
      *
      * @param array|string $columns Columns to select.
+     * @psalm-taint-sink sql $columns
      */
     public function select(mixed $columns = '*'): SelectQuery;
 

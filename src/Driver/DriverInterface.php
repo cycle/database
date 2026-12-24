@@ -156,6 +156,7 @@ interface DriverInterface
      * @psalm-param non-empty-string $statement
      *
      * @throws StatementException
+     * @psalm-taint-sink sql $statement
      */
     public function query(string $statement, array $parameters = []): StatementInterface;
 
@@ -166,6 +167,7 @@ interface DriverInterface
      *
      * @throws StatementException
      * @throws ReadonlyConnectionException
+     * @psalm-taint-sink sql $query
      */
     public function execute(string $query, array $parameters = []): int;
 

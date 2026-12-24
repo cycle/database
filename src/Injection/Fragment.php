@@ -28,6 +28,7 @@ class Fragment implements FragmentInterface, \Stringable
 
     /**
      * @psalm-param non-empty-string $fragment
+     * @psalm-taint-sink sql $fragment
      */
     public function __construct(string $fragment, mixed ...$parameters)
     {
