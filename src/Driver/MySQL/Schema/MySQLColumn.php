@@ -47,6 +47,11 @@ class MySQLColumn extends AbstractColumn
     protected const INTEGER_TYPES = ['tinyint', 'smallint', 'mediumint', 'int', 'bigint'];
     protected const STRING_TYPES = ['varchar', 'char', 'text', 'tinytext', 'mediumtext', 'longtext', 'enum', 'set'];
 
+    /**
+     * Spellings of the current timestamp, with or without the fractional seconds precision.
+     */
+    private const CURRENT_TIMESTAMP_PATTERN = '/^(?:(?:current_timestamp|localtime|localtimestamp)(?:\(\d*\))?|now\(\d*\))$/i';
+
     protected array $mapping = [
         //Primary sequences
         'primary'     => [
@@ -499,6 +504,23 @@ class MySQLColumn extends AbstractColumn
         return $this->comment;
     }
 
+    #[\Override]
+    public function getDefaultValue(): mixed
+    {
+        // A raw Fragment('CURRENT_TIMESTAMP(6)') or Fragment('now()') is DATETIME_NOW: it gets the column's
+        // precision when rendered and equals the reflected default when compared.
+        if (
+            $this->defaultValue instanceof Fragment
+            && ($this->defaultValue->getTokens()['parameters'] ?? []) === []
+            && \in_array($this->type, ['datetime', 'timestamp'], true)
+            && \preg_match(self::CURRENT_TIMESTAMP_PATTERN, (string) $this->defaultValue) === 1
+        ) {
+            return new Fragment(self::DATETIME_NOW);
+        }
+
+        return parent::getDefaultValue();
+    }
+
     protected static function isEnum(AbstractColumn $column): bool
     {
         return $column->getAbstractType() === 'enum' || $column->getAbstractType() === 'set';
@@ -516,11 +538,24 @@ class MySQLColumn extends AbstractColumn
         string|int|\DateTimeInterface $value,
     ): \DateTimeInterface|FragmentInterface|string {
         // MySQL reflects the default as CURRENT_TIMESTAMP(6) on a datetime(6), MariaDB as current_timestamp(6).
-        if (\is_string($value) && \preg_match('/^current_timestamp(?:\(\d*\))?$/i', $value) === 1) {
+        if (\is_string($value) && \preg_match(self::CURRENT_TIMESTAMP_PATTERN, $value) === 1) {
             $value = self::DATETIME_NOW;
         }
 
         return parent::formatDatetime($type, $value);
+    }
+
+    #[\Override]
+    protected function quoteDefault(DriverInterface $driver): string
+    {
+        $defaultValue = parent::quoteDefault($driver);
+
+        // MySQL requires CURRENT_TIMESTAMP to carry the column's fractional seconds precision.
+        if ($this->size > 0 && $defaultValue === self::DATETIME_NOW && \in_array($this->type, ['datetime', 'timestamp'], true)) {
+            return self::DATETIME_NOW . "({$this->size})";
+        }
+
+        return $defaultValue;
     }
 
     /**
@@ -546,19 +581,6 @@ class MySQLColumn extends AbstractColumn
         \preg_match_all("/'([^']*(?:''[^']*)*)'/", $type, $matches);
 
         return \array_map(static fn(string $value): string => \str_replace("''", "'", $value), $matches[1]);
-    }
-
-    #[\Override]
-    protected function quoteDefault(DriverInterface $driver): string
-    {
-        $defaultValue = parent::quoteDefault($driver);
-
-        // MySQL requires CURRENT_TIMESTAMP to carry the column's fractional seconds precision.
-        if ($this->size > 0 && $defaultValue === self::DATETIME_NOW && \in_array($this->type, ['datetime', 'timestamp'], true)) {
-            return self::DATETIME_NOW . "({$this->size})";
-        }
-
-        return $defaultValue;
     }
 
     private function sqlStatementInteger(DriverInterface $driver): string

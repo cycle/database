@@ -119,4 +119,64 @@ final class DatetimeColumnTest extends CommonClass
         $schema->datetime('target', size: 6)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
         Assert::false($schema->getComparator()->hasChanges());
     }
+
+    #[Test]
+    public function testAddCurrentTimestampToExistingColumnWithSize(): void
+    {
+        $schema = $this->schema('table');
+        $schema->primary('id');
+        $schema->datetime('target', size: 6)->nullable(false);
+        $schema->save(Handler::DO_ALL);
+        $this->database->table('table')->insertOne(['id' => 1, 'target' => '2026-01-01 00:00:00.123456']);
+
+        $schema = $this->schema('table');
+        $schema->datetime('target', size: 6)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
+        Assert::true($schema->getComparator()->hasChanges());
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+
+        $saved = $this->schema('table');
+        Assert::same($saved->column('target')->getSize(), 6);
+        Assert::equals($saved->column('target')->getDefaultValue(), new Fragment(AbstractColumn::DATETIME_NOW));
+
+        $this->database->table('table')->insertOne(['id' => 2]);
+        Assert::same($this->database->table('table')->count(), 2);
+    }
+
+    #[Test]
+    public function testChangeColumnWithCurrentTimestampKeepsPrecision(): void
+    {
+        $schema = $this->schema('table');
+        $schema->primary('id');
+        $schema->timestamp('target', size: 3)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
+        $schema->save(Handler::DO_ALL);
+
+        $schema = $this->schema('table');
+        $schema->timestamp('target', size: 3)->nullable(true)->defaultValue(AbstractColumn::DATETIME_NOW);
+        Assert::true($schema->getComparator()->hasChanges());
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+
+        $saved = $this->schema('table');
+        Assert::same($saved->column('target')->getSize(), 3);
+        Assert::true($saved->column('target')->isNullable());
+        Assert::equals($saved->column('target')->getDefaultValue(), new Fragment(AbstractColumn::DATETIME_NOW));
+    }
+
+    #[Test]
+    public function testCurrentTimestampFragmentWithSizeHasNoChangesAfterSave(): void
+    {
+        $schema = $this->schema('table');
+        $schema->primary('id');
+        $schema->datetime('target', size: 6)->nullable(false)->defaultValue(new Fragment('CURRENT_TIMESTAMP(6)'));
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+
+        $saved = $this->schema('table');
+        $saved->datetime('target', size: 6)->nullable(false)->defaultValue(new Fragment('CURRENT_TIMESTAMP(6)'));
+        Assert::false($saved->getComparator()->hasChanges());
+    }
 }
