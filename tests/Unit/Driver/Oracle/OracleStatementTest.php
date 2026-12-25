@@ -12,11 +12,11 @@ use Testo\Test;
 #[Test]
 final class OracleStatementTest
 {
-    public function readsLobStreamsAndTrimsTheBareDot(): void
+    public function trimsTheBareDotOfATimestamp(): void
     {
         $statement = $this->statement([
-            ['a' => self::stream('clob text'), 'b' => '2024-01-02 03:04:05.', 'c' => '2024-01-02 03:04:05.123', 'd' => 'abc.', 'e' => null, 'f' => 7],
-            ['a' => self::stream(''), 'b' => '12345678901234567890', 'c' => '024-01-02 03:04:05.', 'd' => '2024-01-02 03-04:05.', 'e' => '2024/01/02 03:04:05.', 'f' => 1.5],
+            ['a' => 'clob text', 'b' => '2024-01-02 03:04:05.', 'c' => '2024-01-02 03:04:05.123', 'd' => 'abc.', 'e' => null, 'f' => 7],
+            ['a' => '', 'b' => '12345678901234567890', 'c' => '024-01-02 03:04:05.', 'd' => '2024-01-02 03-04:05.', 'e' => '2024/01/02 03:04:05.', 'f' => 1.5],
         ]);
 
         Assert::same($statement->fetch(\PDO::FETCH_ASSOC), [
@@ -28,16 +28,31 @@ final class OracleStatementTest
         Assert::false($statement->fetch());
     }
 
+    public function readsAStreamWhenFetchesAreNotStringified(): void
+    {
+        $statement = $this->statement([['a' => self::stream('2024-01-02 03:04:05.'), 'b' => self::stream('')], ['a' => self::stream('lob')]]);
+
+        Assert::same($statement->fetch(\PDO::FETCH_ASSOC), ['a' => '2024-01-02 03:04:05.', 'b' => '']);
+        Assert::same($statement->fetch(\PDO::FETCH_COLUMN), 'lob');
+    }
+
+    public function keepsA20ByteValueThatOnlyHasTheSeparators(): void
+    {
+        $statement = $this->statement([['a' => 'abcd-efghijkl:mnopq.', 'b' => "2024-01-02 03:04:0\x00.", 'c' => '2024-01-02T03:04:05.']]);
+
+        Assert::same($statement->fetch(\PDO::FETCH_ASSOC), ['a' => 'abcd-efghijkl:mnopq.', 'b' => "2024-01-02 03:04:0\x00.", 'c' => '2024-01-02T03:04:05.']);
+    }
+
     public function fetchAllAndColumnAndIterationNormalizeToo(): void
     {
-        Assert::same($this->statement([['a' => self::stream('x')], ['a' => '2024-01-02 03:04:05.']])->fetchAll(\PDO::FETCH_ASSOC), [
+        Assert::same($this->statement([['a' => 'x'], ['a' => '2024-01-02 03:04:05.']])->fetchAll(\PDO::FETCH_ASSOC), [
             ['a' => 'x'],
             ['a' => '2024-01-02 03:04:05'],
         ]);
-        Assert::same($this->statement([['a' => self::stream('y')]])->fetchColumn(), 'y');
         Assert::same($this->statement([['a' => '2024-01-02 03:04:05.']])->fetchColumn(), '2024-01-02 03:04:05');
-        Assert::same(\iterator_to_array($this->statement([['a' => self::stream('z')], ['a' => 1]])), [['a' => 'z'], ['a' => 1]]);
+        Assert::same(\iterator_to_array($this->statement([['a' => 'z'], ['a' => '2024-01-02 03:04:05.']])), [['a' => 'z'], ['a' => '2024-01-02 03:04:05']]);
         Assert::same($this->statement([['a' => 1]])->fetch(\PDO::FETCH_COLUMN), 1);
+        Assert::same($this->statement([['a' => '2024-01-02 03:04:05.']])->fetch(\PDO::FETCH_COLUMN), '2024-01-02 03:04:05');
     }
 
     public function bindsStringsAndOutputs(): void
@@ -75,11 +90,6 @@ final class OracleStatementTest
 
         Assert::true($statement->setFetchMode(\PDO::FETCH_ASSOC));
         Assert::true($statement->setFetchMode(\PDO::FETCH_CLASS, \stdClass::class, 'arg'));
-    }
-
-    public function readsAStreamFetchedAsAColumn(): void
-    {
-        Assert::same($this->statement([['a' => self::stream('lob')]])->fetch(\PDO::FETCH_COLUMN), 'lob');
     }
 
     public function closingTheCursorKeepsTheStatementUsable(): void

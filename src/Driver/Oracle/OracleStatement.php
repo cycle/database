@@ -14,8 +14,9 @@ namespace Cycle\Database\Driver\Oracle;
 use Cycle\Database\Driver\PDOStatementInterface;
 
 /**
- * Smooths over pdo_oci habits: CLOB and BLOB values come back as streams, a TIMESTAMP(0) value as
- * `Y-m-d H:i:s.`, and a string longer than 4000 bytes bound by value overflows VARCHAR2 (ORA-01461).
+ * Smooths over pdo_oci habits: a TIMESTAMP(0) value comes back as `Y-m-d H:i:s.`, a LOB as a stream
+ * unless fetches are stringified, and a string longer than 4000 bytes bound by value overflows VARCHAR2
+ * (ORA-01461).
  *
  * @internal
  *
@@ -234,19 +235,19 @@ final class OracleStatement implements PDOStatementInterface
 
     private static function normalizeValue(mixed $value): mixed
     {
-        if (\is_string($value)) {
-            // NLS_TIMESTAMP_FORMAT ends in `.FF`, which leaves a bare dot after a TIMESTAMP(0) value.
-            return \strlen($value) === 20 && $value[19] === '.' && $value[4] === '-' && $value[13] === ':'
-                ? \substr($value, 0, 19)
-                : $value;
+        // A LOB is a stream when the connection turns ATTR_STRINGIFY_FETCHES off.
+        if (\is_resource($value)) {
+            $content = \stream_get_contents($value);
+
+            return $content === false ? null : $content;
         }
 
-        if (!\is_resource($value)) {
-            return $value;
-        }
-
-        $content = \stream_get_contents($value);
-
-        return $content === false ? null : $content;
+        // NLS_TIMESTAMP_FORMAT ends in `.FF`, which leaves a bare dot after a TIMESTAMP(0) value. Only a value
+        // that is exactly such a timestamp is trimmed, a fetched LOB string included.
+        return \is_string($value)
+            && \strlen($value) === 20
+            && \preg_match('/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\./', $value) === 1
+            ? \substr($value, 0, 19)
+            : $value;
     }
 }

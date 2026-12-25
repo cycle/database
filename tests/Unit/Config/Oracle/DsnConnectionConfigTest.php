@@ -30,5 +30,6 @@ final class DsnConnectionConfigTest
         Assert::same($recoveredConfig->getUsername(), 'user');
         Assert::same($recoveredConfig->getPassword(), 'password');
         Assert::same($recoveredConfig->getOptions()['option-1'], 'option-2');
+        Assert::true($recoveredConfig->getOptions()[\PDO::ATTR_STRINGIFY_FETCHES]);
     }
 }
