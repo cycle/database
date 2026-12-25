@@ -29,9 +29,9 @@ class PostgresIndex extends AbstractIndex
             foreach ($columns as $column) {
                 $column = \trim($column);
                 // Postgres quotes a name with uppercase letters or special characters and doubles its quotes
-                $column = \preg_match('/^"((?:[^"]|"")*)"(.*)$/s', $column, $quoted)
+                $column = \preg_match('/^"((?:[^"]|"")*)"(.*)/', $column, $quoted)
                     ? \str_replace('""', '"', $quoted[1]) . $quoted[2]
-                    : \trim($column, '"\'');
+                    : $column;
                 [$column, $order] = AbstractIndex::parseColumn($column);
 
                 $index->columns[] = $column;

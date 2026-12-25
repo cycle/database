@@ -33,4 +33,11 @@ final class PostgresIndexTest
         Assert::same($index->getColumns(), $columns);
         Assert::same($index->getSort(), $sort);
     }
+
+    public function testUniqueIndex(): void
+    {
+        $definition = ['indexname' => 't_index', 'indexdef' => 'CREATE UNIQUE INDEX t_index ON public.t USING btree (name)'];
+
+        Assert::true(PostgresIndex::createInstance('t', $definition)->isUnique());
+    }
 }
