@@ -275,4 +275,27 @@ final class DatetimeColumnTest extends CommonClass
         $schema->datetime('target', size: 6)->nullable(false)->defaultValue(AbstractColumn::DATETIME_NOW);
         Assert::false($schema->getComparator()->hasChanges());
     }
+
+    #[Test]
+    public function testExistingZeroTimestampWithSizeIsReflected(): void
+    {
+        $mode = $this->database->query('SELECT @@SESSION.sql_mode')->fetchColumn();
+        $this->database->execute("SET SESSION sql_mode = ''");
+        try {
+            $this->database->execute(
+                "CREATE TABLE `table` (
+                    `id` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    `target` timestamp(6) NOT NULL DEFAULT '0000-00-00 00:00:00.000000'
+                )",
+            );
+        } finally {
+            $this->database->execute('SET SESSION sql_mode = ?', [$mode]);
+        }
+
+        $schema = $this->schema('table');
+        $schema->timestamp('target', size: 6)->nullable(false)->defaultValue(0);
+
+        Assert::equals($schema->column('target')->getDefaultValue(), $this->schema('table')->column('target')->getDefaultValue());
+        Assert::false($schema->getComparator()->hasChanges());
+    }
 }

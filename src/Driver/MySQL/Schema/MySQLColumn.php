@@ -332,7 +332,7 @@ class MySQLColumn extends AbstractColumn
         }
 
         if (
-            $column->defaultValue === '0000-00-00 00:00:00'
+            $column->defaultValue === '0000-00-00 00:00:00' . ($column->size > 0 ? '.' . \str_repeat('0', $column->size) : '')
             && $column->getAbstractType() === 'timestamp'
         ) {
             //Normalizing default value for timestamps

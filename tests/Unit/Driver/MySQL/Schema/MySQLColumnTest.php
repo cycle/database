@@ -88,6 +88,13 @@ final class MySQLColumnTest
         yield 'time' => ['time', new Fragment('(UTC_TIME())'), '`target` time NOT NULL DEFAULT (UTC_TIME())'];
     }
 
+    public static function zeroTimestampDefaultProvider(): iterable
+    {
+        yield 'timestamp' => ['timestamp', '0000-00-00 00:00:00'];
+        yield 'timestamp(1)' => ['timestamp(1)', '0000-00-00 00:00:00.0'];
+        yield 'timestamp(6)' => ['timestamp(6)', '0000-00-00 00:00:00.000000'];
+    }
+
     #[DataProvider('currentTimestampDefaultProvider')]
     public function testReflectedCurrentTimestampDefault(string $type, string $default): void
     {
@@ -169,6 +176,29 @@ final class MySQLColumnTest
         $declared->datetime(size: 6)->nullable(false)->defaultValue($default);
 
         Assert::true($declared->compare($reflected));
+    }
+
+    #[DataProvider('zeroTimestampDefaultProvider')]
+    public function testReflectedZeroTimestampDefaultIsEpoch(string $type, string $default): void
+    {
+        Assert::same(self::reflect($type, $default)->getDefaultValue()->getTimestamp(), 0);
+    }
+
+    public function testReflectedZeroDatetimeDefaultIsKept(): void
+    {
+        Assert::notSame(self::reflect('datetime', '0000-00-00 00:00:00')->getDefaultValue()->getTimestamp(), 0);
+    }
+
+    private static function reflect(string $type, string $default): MySQLColumn
+    {
+        return MySQLColumn::createInstance('table', [
+            'Field' => 'target',
+            'Type' => $type,
+            'Comment' => '',
+            'Null' => 'NO',
+            'Default' => $default,
+            'Extra' => '',
+        ]);
     }
 
     private static function driver(): MySQLDriver
