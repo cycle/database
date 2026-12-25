@@ -28,11 +28,36 @@ final class OracleJsonExpressionTest
     {
         Assert::same(
             (string) new CompileJsonContains('data->tags', 'x'),
-            'exp:? IN (SELECT "value" FROM JSON_TABLE("data", \'$."tags"[*]\' COLUMNS ("value" VARCHAR2(4000) PATH \'$\')))',
+            'exp:EXISTS (SELECT 1 FROM JSON_TABLE("data", \'$."tags"[*]\' COLUMNS ("value" VARCHAR2(4000) PATH \'$\', "type" VARCHAR2(20) PATH \'$.type()\')) WHERE "value" = ? AND "type" = \'string\')',
         );
         Assert::same(
             (string) new CompileJsonDoesntContain('data', 'x'),
-            'exp:? NOT IN (SELECT "value" FROM JSON_TABLE("data", \'$[*]\' COLUMNS ("value" VARCHAR2(4000) PATH \'$\')))',
+            'exp:(JSON_EXISTS("data", \'$\') AND NOT EXISTS (SELECT 1 FROM JSON_TABLE("data", \'$[*]\' COLUMNS ("value" VARCHAR2(4000) PATH \'$\', "type" VARCHAR2(20) PATH \'$.type()\')) WHERE "value" = ? AND "type" = \'string\'))',
+        );
+    }
+
+    public function membershipOfEveryValue(): void
+    {
+        $contains = new CompileJsonContains('data', 'x', 'y');
+        $check = 'EXISTS (SELECT 1 FROM JSON_TABLE("data", \'$[*]\' COLUMNS ("value" VARCHAR2(4000) PATH \'$\', "type" VARCHAR2(20) PATH \'$.type()\')) WHERE "value" = ? AND "type" = \'string\')';
+
+        Assert::same((string) $contains, "exp:($check AND $check)");
+        Assert::same(
+            (string) new CompileJsonDoesntContain('data', 'x', 'y'),
+            "exp:(JSON_EXISTS(\"data\", '\$') AND NOT ($check AND $check))",
+        );
+        Assert::count($contains->getTokens()['parameters'], 2);
+        Assert::same(
+            (string) new CompileJsonContains('data', ['x']),
+            "exp:(JSON_VALUE(\"data\", '\$.type()') = 'array' AND $check)",
+        );
+        Assert::same(
+            (string) new CompileJsonContains('data'),
+            'exp:JSON_VALUE("data", \'$.type()\') = \'array\'',
+        );
+        Assert::same(
+            (string) new CompileJsonDoesntContain('data->a'),
+            'exp:(JSON_EXISTS("data", \'$."a"\') AND NOT JSON_VALUE("data", \'$."a".type()\') = \'array\')',
         );
     }
 
