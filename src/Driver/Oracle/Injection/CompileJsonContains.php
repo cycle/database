@@ -11,11 +11,11 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Driver\Oracle\Injection;
 
-class CompileJsonContains extends OracleJsonExpression
+class CompileJsonContains extends OracleJsonMembership
 {
     #[\Override]
     protected function compile(string $statement): string
     {
-        return \sprintf('? IN (SELECT "value" FROM %s)', $this->arrayValues($statement));
+        return $this->containsAll($statement);
     }
 }

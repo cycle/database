@@ -11,11 +11,11 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Driver\Oracle\Injection;
 
-class CompileJsonDoesntContain extends OracleJsonExpression
+class CompileJsonDoesntContain extends OracleJsonMembership
 {
     #[\Override]
     protected function compile(string $statement): string
     {
-        return \sprintf('? NOT IN (SELECT "value" FROM %s)', $this->arrayValues($statement));
+        return $this->lacksAny($statement);
     }
 }
