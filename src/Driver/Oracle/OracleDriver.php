@@ -28,7 +28,7 @@ use Cycle\Database\Query\Interpolator;
 use Cycle\Database\Query\QueryBuilder;
 
 /**
- * Oracle Database 12.2+ driver over pdo_oci.
+ * Oracle Database 18c+ driver over pdo_oci.
  *
  * Identifiers are always quoted, so they keep their case: a table made as `users` is the
  * dictionary name `users`, not `USERS`. Tables are looked up in the current schema.

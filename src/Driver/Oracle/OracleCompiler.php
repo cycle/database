@@ -24,7 +24,7 @@ use Cycle\Database\Query\ConflictAction;
 use Cycle\Database\Query\QueryParameters;
 
 /**
- * Oracle 12.2+ dialect.
+ * Oracle 18c+ dialect.
  */
 class OracleCompiler extends Compiler implements CachingCompilerInterface
 {
