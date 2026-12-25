@@ -789,6 +789,7 @@
   <file src="src/Driver/Driver.php">
     <ArgumentTypeCoercion>
       <code><![CDATA[$isolationLevel]]></code>
+      <code><![CDATA[$isolationLevel]]></code>
     </ArgumentTypeCoercion>
     <InvalidNullableReturnType>
       <code><![CDATA[\PDO|PDOInterface]]></code>
@@ -1417,7 +1418,6 @@
   </file>
   <file src="src/Driver/Oracle/OracleDriver.php">
     <ArgumentTypeCoercion>
-      <code><![CDATA[$isolationLevel]]></code>
       <code><![CDATA[$sequence]]></code>
     </ArgumentTypeCoercion>
     <ClassMustBeFinal>
@@ -1836,9 +1836,6 @@
     </MixedAssignment>
   </file>
   <file src="src/Driver/Postgres/PostgresDriver.php">
-    <ArgumentTypeCoercion>
-      <code><![CDATA[$isolationLevel]]></code>
-    </ArgumentTypeCoercion>
     <ClassMustBeFinal>
       <code><![CDATA[PostgresDriver]]></code>
     </ClassMustBeFinal>
@@ -1852,7 +1849,6 @@
     <MissingOverrideAttribute>
       <code><![CDATA[protected function createPDO(): \PDO|PDOInterface]]></code>
       <code><![CDATA[protected function mapException(\Throwable $exception, string $query): StatementException]]></code>
-      <code><![CDATA[public function beginTransaction(?string $isolationLevel = null): bool]]></code>
       <code><![CDATA[public function getType(): string]]></code>
       <code><![CDATA[public static function create(DriverConfig $config): static]]></code>
     </MissingOverrideAttribute>
