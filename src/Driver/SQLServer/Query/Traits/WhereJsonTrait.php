@@ -199,7 +199,7 @@ trait WhereJsonTrait
     /**
      * @param non-empty-string $column
      * @param int<0, max> $length
-     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     * @param "<"|"<="|"="|"!="|"<>"|">"|">=" $operator Comparison operator.
      *
      * @throws BuilderException When the operator is not one of the above.
      */
@@ -220,7 +220,7 @@ trait WhereJsonTrait
     /**
      * @param non-empty-string $column
      * @param int<0, max> $length
-     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     * @param "<"|"<="|"="|"!="|"<>"|">"|">=" $operator Comparison operator.
      *
      * @throws BuilderException When the operator is not one of the above.
      */

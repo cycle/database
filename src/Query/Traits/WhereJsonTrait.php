@@ -184,7 +184,7 @@ trait WhereJsonTrait
      * $select->whereJsonLength('journal->errors', 1, '>=')
      *
      * @param non-empty-string $path
-     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     * @param "<"|"<="|"="|"!="|"<>"|">"|">=" $operator Comparison operator.
      *
      * @throws BuilderException When the operator is not one of the above.
      */
@@ -202,7 +202,7 @@ trait WhereJsonTrait
      * $select->orWhereJsonLength('journal->errors', 1, '>=')
      *
      * @param non-empty-string $path
-     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     * @param "<"|"<="|"="|"!="|"<>"|">"|">=" $operator Comparison operator.
      *
      * @throws BuilderException When the operator is not one of the above.
      */
@@ -220,8 +220,8 @@ trait WhereJsonTrait
      */
     protected static function assertJsonLengthOperator(string $operator): void
     {
-        \in_array($operator, ['<', '<=', '=', '>', '>='], true) or throw new BuilderException(\sprintf(
-            'Unsupported operator `%s` for a JSON length condition, expected one of <, <=, =, >, >=',
+        \in_array($operator, ['<', '<=', '=', '!=', '<>', '>', '>='], true) or throw new BuilderException(\sprintf(
+            'Unsupported operator `%s` for a JSON length condition, expected one of <, <=, =, !=, <>, >, >=',
             $operator,
         ));
     }

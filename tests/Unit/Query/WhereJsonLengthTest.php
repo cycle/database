@@ -43,9 +43,9 @@ final class WhereJsonLengthTest
         yield ['>= 0 OR 1=1 OR 0 >='];
         yield ['= 0) UNION SELECT 1 --'];
         yield ['= 1 --'];
-        yield ['!='];
-        yield ['<>'];
         yield ['LIKE'];
+        yield ['=='];
+        yield ['<=>'];
         yield [' ='];
         yield ["=\n"];
         yield [''];
@@ -56,6 +56,8 @@ final class WhereJsonLengthTest
         yield ['<'];
         yield ['<='];
         yield ['='];
+        yield ['!='];
+        yield ['<>'];
         yield ['>'];
         yield ['>='];
     }
@@ -81,7 +83,7 @@ final class WhereJsonLengthTest
             } catch (BuilderException $e) {
                 Assert::same(
                     $e->getMessage(),
-                    "Unsupported operator `$operator` for a JSON length condition, expected one of <, <=, =, >, >=",
+                    "Unsupported operator `$operator` for a JSON length condition, expected one of <, <=, =, !=, <>, >, >=",
                 );
                 ++$rejected;
             }
