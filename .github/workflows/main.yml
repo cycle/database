@@ -18,9 +18,10 @@ concurrency:
 jobs:
   testo:
     name: Testo
-    uses: cycle/gh-actions/.github/workflows/testo.yml@v4.4.0
+    uses: cycle/gh-actions/.github/workflows/testo.yml@v4.5.1
     with:
-      drivers: '["sqlite","mysql","mariadb","postgres","sqlserver"]'
+      drivers: '["sqlite","mysql","mariadb","postgres","sqlserver","oracle"]'
+      oracle-images: '["gvenzl/oracle-free:23-slim-faststart","gvenzl/oracle-xe:21-slim-faststart"]'
       coverage: true
       # cycle/testing requires cycle/database back.
       composer-root-version: 2.x-dev

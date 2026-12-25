@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Tests\Feature\Common\Driver;
 
+use Cycle\Database\Driver\PDOStatementInterface;
 use Cycle\Database\Exception\StatementException;
 use Cycle\Database\StatementInterface;
 use Cycle\Database\Table;
@@ -44,7 +45,11 @@ class StatementTest extends DatabaseTestCase
 
         Assert::instanceOf($table->select()->getIterator(), StatementInterface::class);
 
-        Assert::instanceOf($table->select()->run()->getPDOStatement(), \PDOStatement::class);
+        // Oracle wraps the statement to read LOB streams as strings.
+        Assert::instanceOf(
+            $table->select()->run()->getPDOStatement(),
+            $this->driver->pick(default: \PDOStatement::class, oracle: PDOStatementInterface::class),
+        );
     }
 
     //We are testing only extended functionality, there is no need to test PDOStatement
@@ -393,7 +398,7 @@ class StatementTest extends DatabaseTestCase
         $this->fillData();
 
         $row = $this->database->query(
-            'SELECT * FROM sample_table WHERE id = ?',
+            "SELECT * FROM {$this->driver->quote('sample_table')} WHERE {$this->driver->quote('id')} = ?",
             [6],
         )->fetch();
 
@@ -402,7 +407,7 @@ class StatementTest extends DatabaseTestCase
         Assert::equals($row['value'], $i * 10);
 
         $row = $this->database->query(
-            'SELECT * FROM sample_table WHERE id = :id',
+            "SELECT * FROM {$this->driver->quote('sample_table')} WHERE {$this->driver->quote('id')} = :id",
             [':id' => 5],
         )->fetch();
 
@@ -471,7 +476,7 @@ class StatementTest extends DatabaseTestCase
         \set_error_handler(static fn(int $code, string $message): never => throw new \ErrorException($message, 0, $code));
         try {
             $this->database->query(
-                'SELECT * FROM sample_table WHERE id = :id',
+                "SELECT * FROM {$this->driver->quote('sample_table')} WHERE {$this->driver->quote('id')} = :id",
                 [':id' => [1, 2]],
             )->fetch();
         } finally {
@@ -485,7 +490,7 @@ class StatementTest extends DatabaseTestCase
         $this->fillData();
 
         $rows = $this->database->query(
-            'SELECT * FROM sample_table WHERE id IN (?, ?, ?) ORDER BY id ASC',
+            "SELECT * FROM {$this->driver->quote('sample_table')} WHERE {$this->driver->quote('id')} IN (?, ?, ?) ORDER BY {$this->driver->quote('id')} ASC",
             [1, 2, 3],
         )->fetchAll();
 

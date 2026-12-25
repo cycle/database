@@ -8,6 +8,7 @@ use Cycle\Database\Database;
 use Cycle\Database\Driver\Driver;
 use Cycle\Database\Driver\ReadonlyHandler;
 use Cycle\Testing\Database\DatabaseTestCase;
+use Cycle\Testing\Database\Driver as TestDriver;
 use Testo\Assert;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
@@ -28,8 +29,11 @@ final class ReadonlySchemaTest extends DatabaseTestCase
 
         // Raw SQL: the readonly handler would ignore `save()`. On SQLite the variant is a separate in-memory
         // database that outlives the test, so the table may be left over from the previous one.
-        $this->readonly->execute('DROP TABLE IF EXISTS ro_items');
-        $this->readonly->execute('CREATE TABLE ro_items (id INTEGER NOT NULL PRIMARY KEY, value VARCHAR(32))');
+        $this->dropLeftover('ro_items');
+        $this->readonly->execute(\sprintf(
+            'CREATE TABLE %s (%s INTEGER NOT NULL PRIMARY KEY, %s VARCHAR(32))',
+            ...\array_map($this->driver->quote(...), ['ro_items', 'id', 'value']),
+        ));
         $this->readonly->table('ro_items')->insertOne(['id' => 1, 'value' => 'first']);
     }
 
@@ -46,8 +50,11 @@ final class ReadonlySchemaTest extends DatabaseTestCase
 
     public function prefixedDatabaseListsOnlyItsTables(): void
     {
-        $this->readonly->execute('DROP TABLE IF EXISTS plain_items');
-        $this->readonly->execute('CREATE TABLE plain_items (id INTEGER NOT NULL PRIMARY KEY)');
+        $this->dropLeftover('plain_items');
+        $this->readonly->execute(\sprintf(
+            'CREATE TABLE %s (%s INTEGER NOT NULL PRIMARY KEY)',
+            ...\array_map($this->driver->quote(...), ['plain_items', 'id']),
+        ));
         $prefixed = $this->readonly->withPrefix('ro_');
 
         $tables = \array_map(static fn($table): string => $table->getName(), $prefixed->getTables());
@@ -151,6 +158,14 @@ final class ReadonlySchemaTest extends DatabaseTestCase
     private static function unqualified(array $names): array
     {
         return \array_map(static fn(string $name): string => \substr(\strrchr('.' . $name, '.'), 1), $names);
+    }
+
+    /**
+     * Only the SQLite variant outlives the test; Oracle before 23ai has no `DROP TABLE IF EXISTS`.
+     */
+    private function dropLeftover(string $table): void
+    {
+        $this->driver === TestDriver::Oracle or $this->readonly->execute("DROP TABLE IF EXISTS {$this->driver->quote($table)}");
     }
 
     /**

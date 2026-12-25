@@ -275,6 +275,16 @@ final class QuoterTest
         $this->makeQuoter('', '"');
     }
 
+    public function testTableAliasSeparator(): void
+    {
+        $quoter = new Quoter('p_', '""', ' ');
+
+        Assert::same($quoter->quote('users AS u', true), '"p_users" "u"');
+        Assert::same($quoter->quote('u.id'), '"u"."id"');
+        // A column alias keeps the keyword.
+        Assert::same($quoter->quote('u.name AS n'), '"u"."name" AS "n"');
+    }
+
     protected function makeQuoter(string $prefix = '', string $quote = '""'): Quoter
     {
         return new Quoter($prefix, $quote);

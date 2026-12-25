@@ -23,6 +23,13 @@ abstract class Compiler implements CompilerInterface
 {
     protected const ORDER_OPTIONS = ['ASC', 'DESC'];
 
+    /**
+     * Separator between a table or a derived table and its alias.
+     *
+     * @var non-empty-string
+     */
+    protected const TABLE_ALIAS = ' AS ';
+
     private Quoter $quoter;
 
     /**
@@ -30,7 +37,7 @@ abstract class Compiler implements CompilerInterface
      */
     public function __construct(string $quotes = '""')
     {
-        $this->quoter = new Quoter('', $quotes);
+        $this->quoter = new Quoter('', $quotes, static::TABLE_ALIAS);
     }
 
     /**
@@ -361,7 +368,12 @@ abstract class Compiler implements CompilerInterface
 
     protected function subQuery(QueryParameters $params, Quoter $q, array $tokens): string
     {
-        return \sprintf('( %s ) AS %s', $this->selectQuery($params, $q, $tokens), $q->quote($tokens['alias']));
+        return \sprintf(
+            '( %s )%s%s',
+            $this->selectQuery($params, $q, $tokens),
+            static::TABLE_ALIAS,
+            $q->quote($tokens['alias']),
+        );
     }
 
     protected function distinct(QueryParameters $params, Quoter $q, string|bool|array $distinct): string
@@ -572,7 +584,7 @@ abstract class Compiler implements CompilerInterface
         if ($alias !== null) {
             $q->registerAlias($alias, (string) $name);
 
-            $quotedName .= ' AS ' . $this->name($params, $q, $alias);
+            $quotedName .= ($table ? static::TABLE_ALIAS : ' AS ') . $this->name($params, $q, $alias);
         }
 
         return $quotedName;

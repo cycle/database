@@ -237,7 +237,7 @@ final class ReadonlyTest extends DatabaseTestCase
     #[ExpectNoAssertions]
     public function testDatabaseAllowRawQuery(): void
     {
-        $this->database->query('SELECT 1');
+        $this->database->query($this->driver->pick(default: 'SELECT 1', oracle: 'SELECT 1 FROM DUAL'));
     }
 
     #[Test]
