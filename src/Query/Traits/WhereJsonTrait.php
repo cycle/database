@@ -184,10 +184,13 @@ trait WhereJsonTrait
      * $select->whereJsonLength('journal->errors', 1, '>=')
      *
      * @param non-empty-string $path
-     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     * @param "<"|"<="|"="|"!="|"<>"|">"|">=" $operator Comparison operator.
+     *
+     * @throws BuilderException When the operator is not one of the above.
      */
     public function whereJsonLength(string $path, int $length, string $operator = '='): static
     {
+        self::assertJsonLengthOperator($operator);
         $this->registerWhereJsonToken('AND', $path, $length, __FUNCTION__, ['operator' => $operator]);
         return $this;
     }
@@ -199,12 +202,28 @@ trait WhereJsonTrait
      * $select->orWhereJsonLength('journal->errors', 1, '>=')
      *
      * @param non-empty-string $path
-     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     * @param "<"|"<="|"="|"!="|"<>"|">"|">=" $operator Comparison operator.
+     *
+     * @throws BuilderException When the operator is not one of the above.
      */
     public function orWhereJsonLength(string $path, int $length, string $operator = '='): static
     {
+        self::assertJsonLengthOperator($operator);
         $this->registerWhereJsonToken('OR', $path, $length, __FUNCTION__, ['operator' => $operator]);
         return $this;
+    }
+
+    /**
+     * The operator is written into the SQL text, so only the comparison operators pass.
+     *
+     * @throws BuilderException
+     */
+    protected static function assertJsonLengthOperator(string $operator): void
+    {
+        \in_array($operator, ['<', '<=', '=', '!=', '<>', '>', '>='], true) or throw new BuilderException(\sprintf(
+            'Unsupported operator `%s` for a JSON length condition, expected one of <, <=, =, !=, <>, >, >=',
+            $operator,
+        ));
     }
 
     /**
