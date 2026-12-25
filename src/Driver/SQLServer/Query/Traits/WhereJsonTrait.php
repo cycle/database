@@ -17,6 +17,7 @@ use Cycle\Database\Driver\SQLServer\Injection\CompileJsonContainsKey;
 use Cycle\Database\Driver\SQLServer\Injection\CompileJsonDoesntContain;
 use Cycle\Database\Driver\SQLServer\Injection\CompileJsonDoesntContainKey;
 use Cycle\Database\Driver\SQLServer\Injection\CompileJsonLength;
+use Cycle\Database\Exception\BuilderException;
 
 /**
  * @internal
@@ -198,10 +199,14 @@ trait WhereJsonTrait
     /**
      * @param non-empty-string $column
      * @param int<0, max> $length
-     * @param non-empty-string $operator
+     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     *
+     * @throws BuilderException When the operator is not one of the above.
      */
     public function whereJsonLength(string $column, int $length, string $operator = '='): static
     {
+        self::assertJsonLengthOperator($operator);
+
         $this->registerToken(
             'AND',
             [new CompileJsonLength($column, $length, $operator)],
@@ -215,10 +220,14 @@ trait WhereJsonTrait
     /**
      * @param non-empty-string $column
      * @param int<0, max> $length
-     * @param non-empty-string $operator
+     * @param "<"|"<="|"="|">"|">=" $operator Comparison operator.
+     *
+     * @throws BuilderException When the operator is not one of the above.
      */
     public function orWhereJsonLength(string $column, int $length, string $operator = '='): static
     {
+        self::assertJsonLengthOperator($operator);
+
         $this->registerToken(
             'OR',
             [new CompileJsonLength($column, $length, $operator)],
