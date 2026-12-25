@@ -10,6 +10,7 @@ use Cycle\Database\Exception\DriverException;
 use Cycle\Database\Exception\ReadonlyConnectionException;
 use Cycle\Database\Exception\StatementException;
 use Cycle\Database\Injection\Parameter;
+use Cycle\Database\StatementInterface;
 use Cycle\Database\Tests\Fixtures\FooBarEnum;
 use Cycle\Database\Tests\Unit\Stub\FakeOracleDriver;
 use Cycle\Database\Tests\Unit\Stub\ReturningPDO;
@@ -336,5 +337,97 @@ final class OracleDriverTest
             ->willReturn([['COLUMN_NAME' => 'a'], ['COLUMN_NAME' => 'b']]);
 
         Assert::null($driver->getPrimaryKey('', 'pairs'));
+    }
+
+    public function cursorRequiresATransaction(): void
+    {
+        $driver = FakeOracleDriver::make();
+
+        Expect::exception(DriverException::class)->withMessage(
+            'Oracle cursor requires an active transaction. '
+            . 'Wrap the cursor iteration in Database::transaction() or call beginTransaction() before cursor().',
+        );
+
+        \iterator_to_array($driver->cursor('SELECT "id" FROM "users"'));
+    }
+
+    public function cursorStreamsRowsOfAnUncachedStatement(): void
+    {
+        $driver = FakeOracleDriver::make();
+        $driver->beginTransaction();
+        $driver->fakePdo()->willReturn([['id' => '1'], ['id' => '2']]);
+
+        $rows = \iterator_to_array(
+            $driver->cursor('SELECT "id" FROM "users" WHERE "id" > ?', [0], mode: StatementInterface::FETCH_NUM),
+        );
+
+        Assert::same($rows, [['1'], ['2']]);
+        Assert::same(\array_slice($driver->queries(), 1), ['SELECT "id" FROM "users" WHERE "id" > ?']);
+        Assert::same($driver->fakePdo()->executed[1]['params'], [1 => 0]);
+        Assert::same($driver->cachedStatements(), 0);
+    }
+
+    public function cursorDoesNotShareAnOpenResultOfTheSameQuery(): void
+    {
+        $driver = FakeOracleDriver::make();
+        $driver->connect();
+        $driver->fakePdo()->willReturn([['id' => '1'], ['id' => '2']])->willReturn([['id' => '9']]);
+        $open = $driver->query('SELECT "id" FROM "users"');
+        $driver->beginTransaction();
+
+        $rows = \iterator_to_array($driver->cursor('SELECT "id" FROM "users"'));
+
+        Assert::same($rows, [['id' => '9']]);
+        Assert::same($open->fetch(), ['id' => '1']);
+    }
+
+    public function cursorMapsAFetchError(): void
+    {
+        $pdo = new ReturningPDO([], [[['id' => '1'], new \PDOException('ORA-01555: snapshot too old')]]);
+        $driver = FakeOracleDriver::make()->withPdo($pdo);
+        $driver->beginTransaction();
+        $rows = [];
+
+        try {
+            foreach ($driver->cursor('SELECT "id" FROM "users" WHERE "id" > ?', [0]) as $row) {
+                $rows[] = $row;
+            }
+            Assert::fail('The fetch error is not thrown.');
+        } catch (StatementException $e) {
+            Assert::same($rows, [['id' => '1']]);
+            Assert::same($e->getQuery(), 'SELECT "id" FROM "users" WHERE "id" > 0');
+            Assert::instanceOf($e->getPrevious(), \PDOException::class);
+        }
+    }
+
+    public function cursorLeavesTheStatementCacheAlone(): void
+    {
+        $driver = FakeOracleDriver::make();
+        $cached = $driver->query('SELECT 1 FROM DUAL')->getPDOStatement();
+        $driver->beginTransaction();
+
+        \iterator_to_array($driver->cursor('SELECT 2 FROM DUAL'));
+
+        Assert::same($driver->cachedStatements(), 1);
+        Assert::same($driver->query('SELECT 1 FROM DUAL')->getPDOStatement(), $cached);
+    }
+
+    public function cursorRefusesAStatementThePdoCannotPrepare(): void
+    {
+        $pdo = \Mockery::mock(\Cycle\Database\Driver\PDOInterface::class);
+        $pdo->shouldReceive('exec')->andReturn(0);
+        $pdo->shouldReceive('beginTransaction')->andReturn(true);
+        $pdo->shouldReceive('prepare')->once()->andReturn(false);
+        $driver = FakeOracleDriver::make()->withPdo($pdo);
+        $driver->beginTransaction();
+
+        try {
+            \iterator_to_array($driver->cursor('SELECT 1 FROM DUAL'));
+            Assert::fail('A failed prepare must be thrown.');
+        } catch (StatementException $e) {
+            Assert::instanceOf($e->getPrevious(), DriverException::class);
+            Assert::same($e->getMessage(), 'Unable to prepare the statement.');
+        }
+        Assert::same($driver->cachedStatements(), 0);
     }
 }

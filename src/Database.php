@@ -182,7 +182,7 @@ final class Database implements DatabaseInterface
      *
      * Not on {@see DatabaseInterface} for BC; exposed via `@method` annotation.
      * The read driver must implement {@see CursorInterface} (Postgres, SQLite,
-     * SQL Server); otherwise a {@see DriverException} is thrown. Cursor semantics —
+     * SQL Server, Oracle); otherwise a {@see DriverException} is thrown. Cursor semantics —
      * including snapshot consistency within the transaction — are preserved:
      * this method intentionally has no fallback strategy.
      *

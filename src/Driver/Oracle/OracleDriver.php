@@ -13,6 +13,8 @@ namespace Cycle\Database\Driver\Oracle;
 
 use Cycle\Database\Config\DriverConfig;
 use Cycle\Database\Config\OracleDriverConfig;
+use Cycle\Database\Driver\CursorInterface;
+use Cycle\Database\Driver\CursorOptions;
 use Cycle\Database\Driver\Driver;
 use Cycle\Database\Driver\Oracle\Query\OracleDeleteQuery;
 use Cycle\Database\Driver\Oracle\Query\OracleInsertQuery;
@@ -26,6 +28,7 @@ use Cycle\Database\Exception\StatementException;
 use Cycle\Database\Injection\ParameterInterface;
 use Cycle\Database\Query\Interpolator;
 use Cycle\Database\Query\QueryBuilder;
+use Cycle\Database\StatementInterface;
 
 /**
  * Oracle Database 12.2+ driver over pdo_oci.
@@ -33,7 +36,7 @@ use Cycle\Database\Query\QueryBuilder;
  * Identifiers are always quoted, so they keep their case: a table made as `users` is the
  * dictionary name `users`, not `USERS`. Tables are looked up in the current schema.
  */
-class OracleDriver extends Driver
+class OracleDriver extends Driver implements CursorInterface
 {
     /**
      * Prepared statements kept per connection, well below the default `OPEN_CURSORS` of 300.
@@ -85,6 +88,11 @@ class OracleDriver extends Driver
      * @var array<non-empty-string, non-empty-string|null>
      */
     private array $primaryKeys = [];
+
+    /**
+     * Set by a cursor for its next prepared statement, which bypasses the statement cache.
+     */
+    private bool $preparingCursor = false;
 
     /**
      * @param OracleDriverConfig $config
@@ -206,6 +214,42 @@ class OracleDriver extends Driver
     }
 
     /**
+     * Every Oracle query reads one consistent snapshot, taken when it starts, and pdo_oci fetches
+     * its rows in prefetch-sized batches, so the result set of a plain SELECT is the cursor. A long
+     * iteration can fail with ORA-01555 once the server's undo no longer holds that snapshot.
+     *
+     * The transaction is required to keep the {@see CursorInterface} contract the same for every driver;
+     * the snapshot does not depend on it, so the cursor keeps reading after a commit, where Postgres fails.
+     */
+    #[\Override]
+    public function cursor(
+        string $statement,
+        iterable $parameters = [],
+        CursorOptions $options = new CursorOptions(),
+        int $mode = StatementInterface::FETCH_ASSOC,
+    ): \Generator {
+        if ($this->getTransactionLevel() === 0) {
+            throw new DriverException(
+                'Oracle cursor requires an active transaction. '
+                . 'Wrap the cursor iteration in Database::transaction() or call beginTransaction() before cursor().',
+            );
+        }
+
+        // A statement of its own, outside the cache: a cached one would share its rows with an
+        // open result of the same query, and restart when that query runs during the iteration.
+        $this->preparingCursor = true;
+        $cursor = $this->statement($statement, $parameters);
+
+        try {
+            while (($row = $cursor->fetch($mode)) !== false) {
+                yield $row;
+            }
+        } catch (\PDOException $e) {
+            throw $this->mapException($e, Interpolator::interpolate($statement, $parameters));
+        }
+    }
+
+    /**
      * Oracle takes the isolation level as the first statement of a transaction, and pdo_oci starts
      * the transaction lazily, so the level is set after `beginTransaction()`, not before.
      */
@@ -267,6 +311,14 @@ class OracleDriver extends Driver
     #[\Override]
     protected function prepare(string $query): OracleStatement
     {
+        if ($this->preparingCursor) {
+            $this->preparingCursor = false;
+            $statement = $this->getPDO()->prepare($query);
+            $statement === false and throw new DriverException('Unable to prepare the statement.');
+
+            return new OracleStatement($statement);
+        }
+
         $statement = parent::prepare($query);
         if ($statement instanceof OracleStatement) {
             return $statement;
