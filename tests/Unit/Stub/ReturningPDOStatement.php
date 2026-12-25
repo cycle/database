@@ -52,7 +52,10 @@ final class ReturningPDOStatement implements PDOStatementInterface
 
     public function fetch(int $mode = \PDO::FETCH_BOTH, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
-        return \array_shift($this->rows) ?? false;
+        $row = \array_shift($this->rows) ?? false;
+        $row instanceof \Throwable and throw $row;
+
+        return $row;
     }
 
     public function bindColumn(int|string $column, mixed &$var, int $type = \PDO::PARAM_STR, ?int $maxLength = null, mixed $driverOptions = null): bool

@@ -1431,8 +1431,12 @@
       <code><![CDATA[$parameter]]></code>
       <code><![CDATA[$parameter]]></code>
       <code><![CDATA[$result[]]]></code>
+      <code><![CDATA[$row]]></code>
       <code><![CDATA[$type]]></code>
     </MixedAssignment>
+    <MixedReturnTypeCoercion>
+      <code><![CDATA[\Generator]]></code>
+    </MixedReturnTypeCoercion>
     <MoreSpecificImplementedParamType>
       <code><![CDATA[$config]]></code>
     </MoreSpecificImplementedParamType>
@@ -1446,6 +1450,7 @@
       <code><![CDATA[$index]]></code>
     </StringIncrement>
     <TaintedSql>
+      <code><![CDATA[$query]]></code>
       <code><![CDATA[string]]></code>
     </TaintedSql>
     <UnsafeInstantiation>

@@ -18,7 +18,8 @@ final class ReturningPDO implements PDOInterface
 
     /**
      * @param list<mixed> $returned Values for the output parameters, in order.
-     * @param list<list<array<string, mixed>>> $results Rows of the statements, one list per execution.
+     * @param list<list<array<string, mixed>|\Throwable>> $results Rows of the statements, one list per execution;
+     *        a throwable in place of a row is thrown by the fetch that reaches it.
      */
     public function __construct(
         private readonly array $returned,
