@@ -43,4 +43,13 @@ final class TcpConnectionConfigTest
         Assert::same($config->getName(), 'oci');
         Assert::same($config->getOptions()[\PDO::ATTR_ERRMODE], \PDO::ERRMODE_EXCEPTION);
     }
+
+    public function testStringifiesFetchesUnlessTurnedOff(): void
+    {
+        Assert::true((new TcpConnectionConfig(service: 'XEPDB1'))->getOptions()[\PDO::ATTR_STRINGIFY_FETCHES]);
+        Assert::false((new TcpConnectionConfig(
+            service: 'XEPDB1',
+            options: [\PDO::ATTR_STRINGIFY_FETCHES => false],
+        ))->getOptions()[\PDO::ATTR_STRINGIFY_FETCHES]);
+    }
 }
