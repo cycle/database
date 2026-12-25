@@ -140,7 +140,7 @@ class SQLServerHandler extends Handler
     {
         $this->run(
             'sp_rename @objname = ?, @newname = ?',
-            [$table, $name],
+            [$this->identify($table), $name],
         );
     }
 
@@ -238,7 +238,7 @@ class SQLServerHandler extends Handler
         $this->run(
             "sp_rename ?, ?, 'COLUMN'",
             [
-                $table->getFullName() . '.' . $initial->getName(),
+                $this->identify($table) . '.' . $this->identify($initial),
                 $column->getName(),
             ],
         );
