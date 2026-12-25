@@ -25,6 +25,14 @@ use Cycle\Database\Schema\AbstractTable;
  */
 class OracleHandler extends Handler
 {
+    private const INDEX_COLUMNS = <<<'SQL'
+        SELECT "i"."INDEX_NAME", "i"."UNIQUENESS", "ic"."COLUMN_NAME"
+        FROM "USER_INDEXES" "i"
+        JOIN "USER_IND_COLUMNS" "ic" ON "ic"."INDEX_NAME" = "i"."INDEX_NAME"
+        WHERE "i"."TABLE_NAME" = ?
+        ORDER BY "i"."INDEX_NAME", "ic"."COLUMN_POSITION"
+        SQL;
+
     #[\Override]
     public function getSchema(string $table, ?string $prefix = null): AbstractTable
     {
@@ -139,12 +147,17 @@ class OracleHandler extends Handler
     /**
      * A unique index without sort directions is made as a unique constraint: only a constraint can be
      * the target of a foreign key.
+     *
+     * Oracle refuses a second index on the same column list (ORA-01408), such as the index of a foreign
+     * key over the primary key columns. It allows one that differs in uniqueness if it is invisible; a
+     * unique index over the primary key columns is still refused (ORA-02261).
      */
     #[\Override]
     public function createIndex(AbstractTable $table, AbstractIndex $index): void
     {
         if (!$index->isUnique() || $index->getSort() !== []) {
-            parent::createIndex($table, $index);
+            $statement = "CREATE {$index->sqlStatement($this->driver)}";
+            $this->run($this->hasKeyIndex($table, $index) ? "{$statement} INVISIBLE" : $statement);
             return;
         }
 
@@ -203,6 +216,37 @@ class OracleHandler extends Handler
         }
 
         return parent::run($statement, $parameters);
+    }
+
+    /**
+     * Whether the table already has an index of the other uniqueness on the same columns. A descending
+     * key is an expression, so it never matches.
+     */
+    private function hasKeyIndex(AbstractTable $table, AbstractIndex $index): bool
+    {
+        /** @var string $direction */
+        foreach ($index->getSort() as $direction) {
+            if (\strtoupper($direction) === 'DESC') {
+                return false;
+            }
+        }
+
+        /** @var list<array{INDEX_NAME: string, UNIQUENESS: string, COLUMN_NAME: string}> $rows */
+        $rows = $this->driver->query(self::INDEX_COLUMNS, [$table->getFullName()])->fetchAll(\PDO::FETCH_ASSOC);
+
+        $keys = [];
+        foreach ($rows as $row) {
+            $keys[$row['INDEX_NAME']]['unique'] = $row['UNIQUENESS'] === 'UNIQUE';
+            $keys[$row['INDEX_NAME']]['columns'][] = $row['COLUMN_NAME'];
+        }
+
+        foreach ($keys as $key) {
+            if ($key['unique'] !== $index->isUnique() && $key['columns'] === $index->getColumns()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
