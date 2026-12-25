@@ -31,6 +31,8 @@ use Cycle\Database\StatementInterface;
  */
 class PostgresDriver extends Driver implements CursorInterface
 {
+    protected const ISOLATION_LEVEL_AFTER_BEGIN = true;
+
     /**
      * Cached list of primary keys associated with their table names. Used by InsertBuilder to
      * emulate last insert id.
@@ -146,57 +148,6 @@ class PostgresDriver extends Driver implements CursorInterface
     public function resetPrimaryKeys(): void
     {
         $this->primaryKeys = [];
-    }
-
-    /**
-     * Start SQL transaction with specified isolation level (not all DBMS support it). Nested
-     * transactions are processed using savepoints.
-     *
-     * @link http://en.wikipedia.org/wiki/Database_transaction
-     * @link http://en.wikipedia.org/wiki/Isolation_(database_systems)
-     *
-     *
-     */
-    public function beginTransaction(?string $isolationLevel = null): bool
-    {
-        ++$this->transactionLevel;
-
-        if ($this->transactionLevel === 1) {
-            $this->logger?->info('Begin transaction');
-
-            try {
-                $ok = $this->getPDO()->beginTransaction();
-                if ($isolationLevel !== null) {
-                    $this->setIsolationLevel($isolationLevel);
-                }
-
-                return $ok;
-            } catch (\Throwable $e) {
-                $e = $this->mapException($e, 'BEGIN TRANSACTION');
-
-                if (
-                    $e instanceof StatementException\ConnectionException
-                    && $this->config->reconnect
-                ) {
-                    $this->disconnect();
-
-                    try {
-                        $this->transactionLevel = 1;
-                        return $this->getPDO()->beginTransaction();
-                    } catch (\Throwable $e) {
-                        $this->transactionLevel = 0;
-                        throw $this->mapException($e, 'BEGIN TRANSACTION');
-                    }
-                } else {
-                    $this->transactionLevel = 0;
-                    throw $e;
-                }
-            }
-        }
-
-        $this->createSavepoint($this->transactionLevel);
-
-        return true;
     }
 
     /**

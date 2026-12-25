@@ -43,6 +43,13 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
 
     protected const DATETIME_MICROSECONDS = 'Y-m-d H:i:s.u';
 
+    /**
+     * Whether the server takes the isolation level inside the transaction instead of before it.
+     *
+     * @var bool
+     */
+    protected const ISOLATION_LEVEL_AFTER_BEGIN = false;
+
     protected ?\PDO $pdo = null;
     protected int $transactionLevel = 0;
     protected HandlerInterface $schemaHandler;
@@ -276,34 +283,17 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
         ++$this->transactionLevel;
 
         if ($this->transactionLevel === 1) {
-            if ($isolationLevel !== null) {
-                $this->setIsolationLevel($isolationLevel);
-            }
-
-            $this->logger?->info('Begin transaction');
-
             try {
-                return $this->getPDO()->beginTransaction();
-            } catch (\Throwable  $e) {
-                $e = $this->mapException($e, 'BEGIN TRANSACTION');
-
-                if (
-                    $e instanceof StatementException\ConnectionException
-                    && $this->config->reconnect
-                ) {
-                    $this->disconnect();
-
-                    try {
-                        $this->transactionLevel = 1;
-                        return $this->getPDO()->beginTransaction();
-                    } catch (\Throwable $e) {
-                        $this->transactionLevel = 0;
-                        throw $this->mapException($e, 'BEGIN TRANSACTION');
-                    }
-                } else {
-                    $this->transactionLevel = 0;
+                return $this->startTransaction($isolationLevel);
+            } catch (StatementException\ConnectionException $e) {
+                if (!$this->config->reconnect) {
                     throw $e;
                 }
+
+                $this->disconnect();
+                $this->transactionLevel = 1;
+
+                return $this->startTransaction($isolationLevel);
             }
         }
 
@@ -653,7 +643,8 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
     protected function setIsolationLevel(string $level): void
     {
         $this->logger?->info("Transaction isolation level '{$level}'");
-        $this->execute("SET TRANSACTION ISOLATION LEVEL {$level}");
+        // Not a write, so a read-only connection takes it too.
+        $this->query("SET TRANSACTION ISOLATION LEVEL {$level}");
     }
 
     /**
@@ -765,5 +756,52 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
     private static function toSqlState(mixed $value): ?string
     {
         return \is_string($value) && \preg_match('/^[0-9A-Za-z]{5}$/', $value) === 1 ? $value : null;
+    }
+
+    /**
+     * Start the outermost transaction. A failure leaves none behind, neither in the level counter nor
+     * open on the connection.
+     *
+     * @throws StatementException
+     */
+    private function startTransaction(?string $isolationLevel): bool
+    {
+        try {
+            if ($isolationLevel !== null && !static::ISOLATION_LEVEL_AFTER_BEGIN) {
+                $this->setIsolationLevel($isolationLevel);
+            }
+
+            $this->logger?->info('Begin transaction');
+            $pdo = $this->getPDO();
+            $result = $pdo->beginTransaction();
+
+            if ($isolationLevel !== null && static::ISOLATION_LEVEL_AFTER_BEGIN) {
+                try {
+                    $this->setIsolationLevel($isolationLevel);
+                } catch (\Throwable $e) {
+                    $this->discardTransaction($pdo);
+                    throw $e;
+                }
+            }
+
+            return $result;
+        } catch (\Throwable $e) {
+            $this->transactionLevel = 0;
+            throw $e instanceof StatementException ? $e : $this->mapException($e, 'BEGIN TRANSACTION');
+        }
+    }
+
+    /**
+     * Roll back a transaction whose start failed, without hiding why it failed.
+     */
+    private function discardTransaction(\PDO|PDOInterface $pdo): void
+    {
+        try {
+            $pdo->rollBack();
+        } catch (\Throwable $e) {
+            $this->logger?->error($e->getMessage());
+            // The connection is lost, but PDO still reports its transaction as open.
+            $this->disconnect();
+        }
     }
 }

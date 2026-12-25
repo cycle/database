@@ -287,6 +287,54 @@ final class OracleDriverTest
         ]);
     }
 
+    public function rejectedIsolationLevelLeavesNoTransaction(): void
+    {
+        $driver = FakeOracleDriver::make();
+        $driver->connect();
+        $driver->fakePdo()->willThrow(new \PDOException('ORA-02179: valid options: ISOLATION LEVEL { SERIALIZABLE | READ COMMITTED }'));
+
+        try {
+            $driver->beginTransaction('NO SUCH LEVEL');
+            Assert::fail('The failure has to reach the caller.');
+        } catch (StatementException $e) {
+            Assert::same($e->getQuery(), 'SET TRANSACTION ISOLATION LEVEL NO SUCH LEVEL');
+        }
+
+        Assert::same($driver->getTransactionLevel(), 0);
+        Assert::false($driver->fakePdo()->inTransaction());
+    }
+
+    public function aFailedRollbackDoesNotHideWhyTheTransactionFailed(): void
+    {
+        $pdo = \Mockery::mock(\Cycle\Database\Driver\PDOInterface::class);
+        $pdo->shouldReceive('exec')->andReturn(0);
+        $pdo->shouldReceive('beginTransaction')->once()->andReturn(true);
+        $pdo->shouldReceive('prepare')->andThrow(new \PDOException('ORA-02179: valid options'));
+        $pdo->shouldReceive('rollBack')->once()->andThrow(new \PDOException('ORA-03114: not connected to ORACLE'));
+
+        try {
+            FakeOracleDriver::make()->withPdo($pdo)->beginTransaction('NO SUCH LEVEL');
+            Assert::fail('The failure has to reach the caller.');
+        } catch (StatementException $e) {
+            Assert::same($e->getMessage(), 'ORA-02179: valid options');
+        }
+    }
+
+    public function isolationLevelIsSetAgainAfterAReconnect(): void
+    {
+        $driver = FakeOracleDriver::make();
+        $driver->connect();
+        $driver->fakePdo()->willThrow(new \PDOException('ORA-03113: end-of-file on communication channel'));
+
+        $driver->beginTransaction(Database::ISOLATION_SERIALIZABLE);
+
+        Assert::same(\array_slice($driver->queries(), 1), [
+            'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE',
+            'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE',
+        ]);
+        Assert::same($driver->getTransactionLevel(), 1);
+    }
+
     public function rollbackToASavepoint(): void
     {
         $driver = FakeOracleDriver::make();

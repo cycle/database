@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Tests\Feature\Common\Connection;
 
+use Cycle\Database\Database;
 use Cycle\Database\Exception\StatementException\ConnectionException;
 use Cycle\Testing\Database\Attribute\ExceptDriver;
 use Cycle\Testing\Database\Driver;
@@ -65,6 +66,87 @@ class TransactionDisconnectingTest extends BaseConnectionTest
         }
 
         Assert::same($driver->disconnectCalls, 0);
+        Assert::same($driver->getTransactionLevel(), 0);
+    }
+
+    /**
+     * SQLite runs no statement to set the isolation level.
+     */
+    #[Test]
+    #[ExceptDriver(Driver::SQLite)]
+    public function testReconnectionOnBeginTransactionKeepsTheIsolationLevel(): void
+    {
+        $driver = $this->wrapDriver();
+        $reconnected = false;
+        $driver->setQueryCallback(
+            static function (\PDOStatement $statement, ?array $params) use ($driver, &$reconnected): bool {
+                if ($statement->queryString === 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE') {
+                    $reconnected = $driver->disconnectCalls === 1;
+                }
+
+                return $statement->execute($params);
+            },
+        );
+        $driver->exceptionOnTransactionBegin = 1;
+
+        $driver->beginTransaction(Database::ISOLATION_SERIALIZABLE);
+
+        Assert::true($reconnected, 'The level has to be set on the new connection.');
+        Assert::same($driver->getTransactionLevel(), 1);
+        $driver->rollbackTransaction();
+    }
+
+    #[Test]
+    #[ExceptDriver(Driver::SQLite)]
+    public function testReconnectionOnSettingTheIsolationLevel(): void
+    {
+        $driver = $this->wrapDriver();
+        $attempts = 0;
+        $driver->setQueryCallback(
+            static function (\PDOStatement $statement, ?array $params) use (&$attempts): bool {
+                if ($statement->queryString === 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE' && ++$attempts === 1) {
+                    throw new ConnectionException(new \Exception(), $statement->queryString);
+                }
+
+                return $statement->execute($params);
+            },
+        );
+
+        $driver->beginTransaction(Database::ISOLATION_SERIALIZABLE);
+
+        Assert::same($driver->disconnectCalls, 1);
+        Assert::same($attempts, 2);
+        Assert::same($driver->getTransactionLevel(), 1);
+        $driver->rollbackTransaction();
+    }
+
+    #[Test]
+    #[ExceptDriver(Driver::SQLite)]
+    public function testFailedReconnectionOnSettingTheIsolationLevelLeavesNoTransaction(): void
+    {
+        $driver = $this->wrapDriver();
+        $driver->setQueryCallback(
+            static function (\PDOStatement $statement, ?array $params): bool {
+                if (\str_starts_with($statement->queryString, 'SET TRANSACTION')) {
+                    throw new ConnectionException(new \Exception(), $statement->queryString);
+                }
+
+                return $statement->execute($params);
+            },
+        );
+
+        try {
+            $driver->beginTransaction(Database::ISOLATION_SERIALIZABLE);
+            Assert::fail('The second failure has to reach the caller.');
+        } catch (ConnectionException) {
+        }
+
+        Assert::same($driver->disconnectCalls, 1);
+        // The next transaction is a real one.
+        $driver->beginTransaction();
+        $this->database->table->insertOne(['name' => 'Anton', 'value' => 123]);
+        $driver->rollbackTransaction();
+        Assert::same($this->database->table->count(), 0);
         Assert::same($driver->getTransactionLevel(), 0);
     }
 }
