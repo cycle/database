@@ -97,4 +97,23 @@ final class TableTest extends CommonClass
 
         Assert::same($table->getDependencies(), ['public.table2']);
     }
+
+    #[Test]
+    public function testIndexOnColumnWithQuoteInName(): void
+    {
+        $schema = $this->schema('table');
+        $schema->primary('id');
+        $schema->string('q"x');
+        $schema->index(['q"x']);
+        $schema->save();
+
+        $schema = $this->schema('table');
+        Assert::true($schema->hasIndex(['q"x']));
+        Assert::false($schema->getComparator()->hasChanges());
+
+        $schema->dropIndex(['q"x']);
+        $schema->save();
+
+        Assert::false($this->schema('table')->hasIndex(['q"x']));
+    }
 }
