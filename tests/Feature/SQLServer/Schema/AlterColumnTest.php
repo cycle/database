@@ -91,4 +91,52 @@ final class AlterColumnTest extends CommonClass
 
         Assert::same($this->schema('table')->column('counter')->getDefaultValue(), 5);
     }
+
+    #[Test]
+    public function testRenameColumnWithQuoteInNames(): void
+    {
+        $schema = $this->schema('t_q"x');
+        $schema->primary('id');
+        $schema->string('add_q"x')->nullable(true);
+        $schema->save();
+
+        $schema = $this->schema('t_q"x');
+        $schema->renameColumn('add_q"x', 'new_q"x');
+        $schema->save();
+
+        $saved = $this->schema('t_q"x');
+        Assert::true($saved->hasColumn('new_q"x'));
+        Assert::false($saved->hasColumn('add_q"x'));
+    }
+
+    #[Test]
+    public function testRenameTableWithQuoteInName(): void
+    {
+        $schema = $this->schema('t_q"x');
+        $schema->primary('id');
+        $schema->save();
+
+        $schema = $this->schema('t_q"x');
+        $schema->setName('t_q"y');
+        $schema->save();
+
+        Assert::true($this->schema('t_q"y')->exists());
+        Assert::false($this->schema('t_q"x')->exists());
+    }
+
+    #[Test]
+    public function testAlterColumnWithDefaultInTableWithQuoteInName(): void
+    {
+        $schema = $this->schema('t_q"x');
+        $schema->primary('id');
+        $schema->integer('q"x')->nullable(true)->defaultValue(1);
+        $schema->save();
+
+        $schema = $this->schema('t_q"x');
+        $schema->integer('q"x')->nullable(false)->defaultValue(2);
+        $schema->save();
+
+        SchemaAssert::sameAsInDb($schema);
+        Assert::same($this->schema('t_q"x')->column('q"x')->getDefaultValue(), 2);
+    }
 }

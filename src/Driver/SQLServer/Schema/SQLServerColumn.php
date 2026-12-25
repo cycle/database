@@ -353,7 +353,7 @@ class SQLServerColumn extends AbstractColumn
 
         //Constraint should be already removed it this moment (see doColumnChange in TableSchema)
         if ($this->hasDefaultValue()) {
-            $operations[] = "ADD CONSTRAINT {$this->defaultConstrain()} "
+            $operations[] = "ADD CONSTRAINT {$driver->identifier($this->defaultConstrain())} "
                 . "DEFAULT {$this->quoteDefault($driver)} "
                 . "FOR {$driver->identifier($this->getName())}";
         }

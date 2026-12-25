@@ -2856,6 +2856,7 @@
       <code><![CDATA[identifier]]></code>
       <code><![CDATA[identifier]]></code>
       <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
     </UndefinedInterfaceMethod>
   </file>
   <file src="src/Driver/SQLServer/Schema/SQLServerForeignKey.php">
