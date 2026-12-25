@@ -2035,9 +2035,6 @@
     <NonInvariantDocblockPropertyType>
       <code><![CDATA[$driver]]></code>
     </NonInvariantDocblockPropertyType>
-    <PossiblyNullArgument>
-      <code><![CDATA[$this->prefix]]></code>
-    </PossiblyNullArgument>
     <PossiblyNullReference>
       <code><![CDATA[isReadonly]]></code>
     </PossiblyNullReference>
