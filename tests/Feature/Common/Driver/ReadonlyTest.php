@@ -8,6 +8,7 @@ use Cycle\Database\Driver\Driver as DatabaseDriver;
 use Cycle\Database\Exception\ReadonlyConnectionException;
 use Cycle\Database\Table;
 use Cycle\Testing\Database\DatabaseTestCase;
+use Testo\Assert;
 use Testo\Assert\ExpectException;
 use Testo\Assert\ExpectNoAssertions;
 use Testo\Expect;
@@ -238,6 +239,16 @@ final class ReadonlyTest extends DatabaseTestCase
     public function testDatabaseAllowRawQuery(): void
     {
         $this->database->query($this->driver->pick(default: 'SELECT 1', oracle: 'SELECT 1 FROM DUAL'));
+    }
+
+    #[Test]
+    public function testDatabaseAllowIsolationLevel(): void
+    {
+        $driver = $this->database->getDriver();
+
+        Assert::true($driver->beginTransaction(DatabaseDriver::ISOLATION_SERIALIZABLE));
+        Assert::same($driver->getTransactionLevel(), 1);
+        $driver->rollbackTransaction();
     }
 
     #[Test]
