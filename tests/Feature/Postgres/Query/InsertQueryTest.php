@@ -187,6 +187,21 @@ final class InsertQueryTest extends CommonClass
     }
 
     #[Test]
+    public function testStandaloneInsertWithoutPrefixReturnsPrimaryKey(): void
+    {
+        $schema = $this->schema('standalone_insert');
+        $schema->primary('id');
+        $schema->string('name');
+        $schema->save();
+
+        $insert = (new PostgresInsertQuery('standalone_insert'))
+            ->withDriver($this->database->getDriver())
+            ->values(['name' => 'foo']);
+
+        Assert::same($insert->run(), 1);
+    }
+
+    #[Test]
     public function testCustomReturningShouldContainColumns(): void
     {
         Expect::exception(BuilderException::class)->withMessageContaining('RETURNING clause should contain at least 1 column.');
