@@ -6,9 +6,11 @@ namespace Cycle\Database\Tests\Unit\Driver\Oracle;
 
 use Cycle\Database\Driver\Oracle\OracleHandler;
 use Cycle\Database\Driver\Oracle\Schema\OracleColumn;
+use Cycle\Database\Driver\Oracle\Schema\OracleForeignKey;
 use Cycle\Database\Driver\Oracle\Schema\OracleIndex;
 use Cycle\Database\Driver\Oracle\Schema\OracleTable;
 use Cycle\Database\Driver\SQLite\Schema\SQLiteColumn;
+use Cycle\Database\Exception\HandlerException;
 use Cycle\Database\Exception\SchemaException;
 use Cycle\Database\Tests\Unit\Stub\FakeOracleDriver;
 use Testo\Assert;
@@ -290,8 +292,7 @@ final class OracleHandlerTest
         $driver->fakePdo()
             ->willReturn([['COUNT(*)' => '1']]) // the table exists
             ->willReturn([]) // check constraints
-            ->willReturn([['COLUMN_NAME' => 'c', 'DATA_TYPE' => 'NUMBER', 'CHAR_LENGTH' => '0', 'DATA_PRECISION' => '10',
-                'DATA_SCALE' => '0', 'NULLABLE' => 'Y', 'DATA_DEFAULT' => null, 'IDENTITY_COLUMN' => 'NO', 'COMMENTS' => null]])
+            ->willReturn([self::numberColumn('c', 'Y')])
             ->willReturn([
                 ['INDEX_NAME' => 'ix_c', 'COLUMN_NAME' => 'c', 'DESCEND' => 'ASC', 'UNIQUENESS' => 'NONUNIQUE', 'COLUMN_EXPRESSION' => null],
                 ['INDEX_NAME' => 'ix_other', 'COLUMN_NAME' => 'other', 'DESCEND' => 'ASC', 'UNIQUENESS' => 'NONUNIQUE', 'COLUMN_EXPRESSION' => null],
@@ -300,27 +301,278 @@ final class OracleHandlerTest
                 ['CONSTRAINT_NAME' => 'fk_c', 'DELETE_RULE' => 'CASCADE', 'COLUMN_NAME' => 'c', 'R_TABLE_NAME' => 'p', 'R_COLUMN_NAME' => 'id'],
                 ['CONSTRAINT_NAME' => 'fk_o', 'DELETE_RULE' => 'NO ACTION', 'COLUMN_NAME' => 'other', 'R_TABLE_NAME' => 'p', 'R_COLUMN_NAME' => 'id'],
             ])
-            ->willReturn([]); // primary keys
+            ->willReturn([]) // primary keys
+            ->willReturn([['CONSTRAINT_NAME' => 'pk', 'GENERATED' => 'GENERATED NAME', 'COLUMN_NAME' => 'other']])
+            ->willReturn([]); // foreign keys referencing the column
         $initial = (new OracleColumn('t', 'c'))->integer();
         $column = (new OracleColumn('t', 'c'))->enum(['a', 'b'])->nullable(false);
 
         $handler->alterColumn($table, $initial, $column);
 
-        $queries = \array_slice($driver->queries(), -9);
-        Assert::same(\array_slice($queries, 0, 6), [
+        $params = [];
+        foreach ($driver->fakePdo()->executed as $query) {
+            \str_contains($query['sql'], '"GENERATED"') and $params[] = $query['params'];
+            \str_contains($query['sql'], '"R_CONSTRAINT_NAME" AND') and $params[] = $query['params'];
+        }
+        Assert::same($params, [[1 => 't'], [1 => 't', 2 => 'c']]);
+        $statements = self::statements($driver);
+        Assert::same(\array_slice($statements, 0, 7), [
             'ALTER TABLE "t" ADD ("tmp_c" VARCHAR2(1 CHAR))',
             'UPDATE "t" SET "tmp_c" = "c"',
+            'ALTER TABLE "t" MODIFY ("tmp_c" NOT NULL)',
+            'ALTER TABLE "t" DROP CONSTRAINT "fk_c"',
+            'DROP INDEX "ix_c"',
             'ALTER TABLE "t" DROP COLUMN "c"',
             'ALTER TABLE "t" RENAME COLUMN "tmp_c" TO "c"',
-            'ALTER TABLE "t" MODIFY ("c" NOT NULL)',
-            $queries[5],
         ]);
-        Assert::string($queries[5])->matchesRegex('/^ALTER TABLE "t" ADD CONSTRAINT "t_c_enum_\w+" CHECK \("c" IN \(\'a\', \'b\'\)\)$/');
-        Assert::same(\array_slice($queries, 6), [
-            self::INDEX_COLUMNS,
+        Assert::string($statements[7])->matchesRegex('/^ALTER TABLE "t" ADD CONSTRAINT "t_c_enum_\w+" CHECK \("c" IN \(\'a\', \'b\'\)\)$/');
+        Assert::same(\array_slice($statements, 8), [
             'CREATE INDEX "ix_c" ON "t" ("c")',
             'ALTER TABLE "t" ADD CONSTRAINT "fk_c" FOREIGN KEY ("c") REFERENCES "p" ("id") ON DELETE CASCADE',
         ]);
+    }
+
+    public function rebuildsAPrimaryKeyColumnWithTheKeysReferencingIt(): void
+    {
+        [$driver, $handler] = $this->handler();
+        $table = $this->table($driver, 't');
+        $driver->fakePdo()
+            ->willReturn([['COUNT(*)' => '1']]) // the table exists
+            ->willReturn([]) // check constraints
+            ->willReturn([self::numberColumn('c'), self::numberColumn('d')])
+            ->willReturn([]) // indexes
+            ->willReturn([
+                ['CONSTRAINT_NAME' => 'fk_c', 'DELETE_RULE' => 'NO ACTION', 'COLUMN_NAME' => 'c', 'R_TABLE_NAME' => 't', 'R_COLUMN_NAME' => 'd'],
+            ])
+            ->willReturn([['COLUMN_NAME' => 'c'], ['COLUMN_NAME' => 'd']]) // primary keys
+            ->willReturn([
+                ['CONSTRAINT_NAME' => 'SYS_C1', 'GENERATED' => 'GENERATED NAME', 'COLUMN_NAME' => 'c'],
+                ['CONSTRAINT_NAME' => 'SYS_C1', 'GENERATED' => 'GENERATED NAME', 'COLUMN_NAME' => 'd'],
+            ])
+            ->willReturn([
+                ['TABLE_NAME' => 't', 'CONSTRAINT_NAME' => 'fk_c'],
+                ['TABLE_NAME' => 'child', 'CONSTRAINT_NAME' => 'fk_child'],
+                ['TABLE_NAME' => 'child', 'CONSTRAINT_NAME' => 'fk_child2'],
+            ])
+            ->willReturn([['COUNT(*)' => '1']]) // the child table exists, read once
+            ->willReturn([]) // check constraints
+            ->willReturn([self::numberColumn('pc'), self::numberColumn('pd')])
+            ->willReturn([]) // indexes
+            ->willReturn([
+                ['CONSTRAINT_NAME' => 'fk_child', 'DELETE_RULE' => 'CASCADE', 'COLUMN_NAME' => 'pc', 'R_TABLE_NAME' => 't', 'R_COLUMN_NAME' => 'c'],
+                ['CONSTRAINT_NAME' => 'fk_child', 'DELETE_RULE' => 'CASCADE', 'COLUMN_NAME' => 'pd', 'R_TABLE_NAME' => 't', 'R_COLUMN_NAME' => 'd'],
+                ['CONSTRAINT_NAME' => 'fk_child2', 'DELETE_RULE' => 'NO ACTION', 'COLUMN_NAME' => 'pd', 'R_TABLE_NAME' => 't', 'R_COLUMN_NAME' => 'c'],
+            ])
+            ->willReturn([]); // primary keys of the child
+        $initial = (new OracleColumn('t', 'c'))->integer();
+        $column = (new OracleColumn('t', 'c'))->double()->nullable(false);
+
+        $handler->alterColumn($table, $initial, $column);
+
+        Assert::same(self::statements($driver), [
+            'ALTER TABLE "t" ADD ("tmp_c" FLOAT(126))',
+            'UPDATE "t" SET "tmp_c" = "c"',
+            'ALTER TABLE "t" MODIFY ("tmp_c" NOT NULL)',
+            'ALTER TABLE "child" DROP CONSTRAINT "fk_child"',
+            'ALTER TABLE "child" DROP CONSTRAINT "fk_child2"',
+            'ALTER TABLE "t" DROP CONSTRAINT "fk_c"',
+            'ALTER TABLE "t" DROP PRIMARY KEY',
+            'ALTER TABLE "t" DROP COLUMN "c"',
+            'ALTER TABLE "t" RENAME COLUMN "tmp_c" TO "c"',
+            'ALTER TABLE "t" ADD PRIMARY KEY ("c", "d")',
+            'ALTER TABLE "t" ADD CONSTRAINT "fk_c" FOREIGN KEY ("c") REFERENCES "t" ("d")',
+            'ALTER TABLE "child" ADD CONSTRAINT "fk_child" FOREIGN KEY ("pc", "pd") REFERENCES "t" ("c", "d") ON DELETE CASCADE',
+            'ALTER TABLE "child" ADD CONSTRAINT "fk_child2" FOREIGN KEY ("pd") REFERENCES "t" ("c")',
+        ]);
+    }
+
+    public function keepsTheNameOfAPrimaryKeyGivenByTheUser(): void
+    {
+        [$driver, $handler] = $this->handler();
+        $table = $this->table($driver, 't');
+        $driver->fakePdo()
+            ->willReturn([['COUNT(*)' => '1']])
+            ->willReturn([])
+            ->willReturn([self::numberColumn('c')])
+            ->willReturn([])
+            ->willReturn([])
+            ->willReturn([['COLUMN_NAME' => 'c']])
+            ->willReturn([['CONSTRAINT_NAME' => 't_pk', 'GENERATED' => 'USER NAME', 'COLUMN_NAME' => 'c']])
+            ->willReturn([]);
+
+        $handler->alterColumn($table, (new OracleColumn('t', 'c'))->integer(), (new OracleColumn('t', 'c'))->double());
+
+        Assert::same(\array_slice(self::statements($driver), -1), ['ALTER TABLE "t" ADD CONSTRAINT "t_pk" PRIMARY KEY ("c")']);
+    }
+
+    public function dropsTheNewColumnWhenTheDataDoesNotMove(): void
+    {
+        [$driver, $handler] = $this->handler();
+        $table = $this->table($driver, 't');
+        $driver->fakePdo()
+            ->willReturn([['COUNT(*)' => '1']])
+            ->willReturn([])
+            ->willReturn([self::numberColumn('c')])
+            ->willReturn([])
+            ->willReturn([
+                ['CONSTRAINT_NAME' => 'fk_c', 'DELETE_RULE' => 'NO ACTION', 'COLUMN_NAME' => 'c', 'R_TABLE_NAME' => 'p', 'R_COLUMN_NAME' => 'id'],
+            ])
+            ->willReturn([])
+            ->willReturn([])
+            ->willReturn([])
+            ->willReturn([]) // ADD
+            ->willThrow(new \PDOException('ORA-01722: invalid number'));
+
+        Expect::exception(HandlerException::class);
+
+        try {
+            $handler->alterColumn($table, (new OracleColumn('t', 'c'))->string(), (new OracleColumn('t', 'c'))->integer());
+        } finally {
+            Assert::same(self::statements($driver), [
+                'ALTER TABLE "t" ADD ("tmp_c" NUMBER(10))',
+                'UPDATE "t" SET "tmp_c" = "c"',
+                'ALTER TABLE "t" DROP COLUMN "tmp_c"',
+            ]);
+        }
+    }
+
+    public function reportsTheFailureOfTheMoveWhenTheNewColumnCannotBeDropped(): void
+    {
+        [$driver, $handler] = $this->handler();
+        $table = $this->table($driver, 't');
+        $driver->fakePdo()
+            ->willReturn([['COUNT(*)' => '0']])
+            ->willReturn([]) // primary key
+            ->willReturn([]) // foreign keys referencing the column
+            ->willReturn([]) // ADD
+            ->willThrow(new \PDOException('ORA-01722: invalid number'))
+            ->willThrow(new \PDOException('ORA-00054: resource busy'));
+
+        Expect::exception(HandlerException::class)->withMessage('ORA-01722: invalid number');
+
+        $handler->alterColumn($table, (new OracleColumn('t', 'c'))->string(), (new OracleColumn('t', 'c'))->integer());
+    }
+
+    public function remakesAForeignKeyThatDidNotFitOnTheNextSync(): void
+    {
+        [$driver, $handler, $child] = $this->pendingForeignKey();
+        $driver->fakePdo()->willReturn([]); // ADD
+
+        $handler->createPendingForeignKeys();
+        $handler->createPendingForeignKeys();
+
+        Assert::same(\array_slice(self::statements($driver), -1), [
+            'ALTER TABLE "child" ADD CONSTRAINT "fk_child" FOREIGN KEY ("pc") REFERENCES "t" ("c")',
+        ]);
+        Assert::count(\array_filter(self::statements($driver), static fn(string $query): bool => \str_contains($query, 'ADD CONSTRAINT "fk_child"')), 2);
+    }
+
+    public function failsOnAForeignKeyThatStillDoesNotFit(): void
+    {
+        [$driver, $handler] = $this->pendingForeignKey();
+        $driver->fakePdo()->willThrow(new \PDOException('ORA-02267: column type incompatible'));
+
+        $error = null;
+        try {
+            $handler->createPendingForeignKeys();
+        } catch (HandlerException $error) {
+        }
+
+        Assert::instanceOf($error, HandlerException::class);
+        $handler->createPendingForeignKeys();
+        Assert::count(\array_filter(self::statements($driver), static fn(string $query): bool => \str_contains($query, 'ADD CONSTRAINT "fk_child"')), 2);
+    }
+
+    public function keepsAForeignKeyThatDoesNotFitPendingAfterASync(): void
+    {
+        [$driver, $handler] = $this->pendingForeignKey();
+        $driver->fakePdo()->willReturn([['COUNT(*)' => '0']]);
+        $other = $this->table($driver, 'other');
+        $other->integer('w');
+        $driver->fakePdo()
+            ->willReturn([]) // ADD of the column
+            ->willThrow(new \PDOException('ORA-02267: column type incompatible'))
+            ->willReturn([]);
+
+        $handler->syncTable($other);
+        $handler->createPendingForeignKeys();
+
+        Assert::true(\in_array('ALTER TABLE "other" ADD ("w" NUMBER(10))', self::statements($driver), true));
+        Assert::count(\array_filter(self::statements($driver), static fn(string $query): bool => \str_contains($query, 'ADD CONSTRAINT "fk_child"')), 3);
+    }
+
+    public function forgetsAPendingForeignKeyOfADroppedTable(): void
+    {
+        [$driver, $handler, $child] = $this->pendingForeignKey();
+
+        $handler->dropTable($child);
+        $handler->createPendingForeignKeys();
+
+        Assert::same(\array_slice(self::statements($driver), -1), ['DROP TABLE "child" PURGE']);
+    }
+
+    public function forgetsAPendingForeignKeyToADroppedTable(): void
+    {
+        [$driver, $handler] = $this->pendingForeignKey();
+        $driver->fakePdo()->willReturn([['COUNT(*)' => '0']]);
+        $parent = $this->table($driver, 't');
+
+        $handler->dropTable($parent);
+        $handler->createPendingForeignKeys();
+
+        Assert::same(\array_slice(self::statements($driver), -1), ['DROP TABLE "t" PURGE']);
+    }
+
+    public function keepsAPendingForeignKeyWhenAnotherTableIsDropped(): void
+    {
+        [$driver, $handler] = $this->pendingForeignKey();
+        $driver->fakePdo()->willReturn([['COUNT(*)' => '0']]);
+        $other = $this->table($driver, 'other');
+
+        $handler->dropTable($other);
+        $handler->createPendingForeignKeys();
+
+        Assert::same(\array_slice(self::statements($driver), -1), [
+            'ALTER TABLE "child" ADD CONSTRAINT "fk_child" FOREIGN KEY ("pc") REFERENCES "t" ("c")',
+        ]);
+    }
+
+    public function movesAPendingForeignKeyAlongWithItsRenamedTables(): void
+    {
+        [$driver, $handler] = $this->pendingForeignKey();
+
+        $handler->renameTable('child', 'kid');
+        $handler->renameTable('t', 'parent');
+        $handler->renameTable('other', 'another');
+        $handler->createPendingForeignKeys();
+
+        Assert::true(\in_array('ALTER TABLE "child" RENAME TO "kid"', self::statements($driver), true));
+        Assert::same(\array_slice(self::statements($driver), -1), [
+            'ALTER TABLE "kid" ADD CONSTRAINT "fk_child" FOREIGN KEY ("pc") REFERENCES "parent" ("c")',
+        ]);
+    }
+
+    public function dropsAPendingForeignKeyOnlyFromThePendingOnes(): void
+    {
+        [$driver, $handler, $child, $foreignKey] = $this->pendingForeignKey();
+
+        $handler->dropForeignKey($child, $foreignKey);
+        $handler->dropForeignKey($child, $foreignKey);
+        $handler->createPendingForeignKeys();
+
+        Assert::same(\array_slice(self::statements($driver), -1), ['ALTER TABLE "child" DROP CONSTRAINT "fk_child"']);
+        Assert::count(\array_filter(self::statements($driver), static fn(string $query): bool => \str_contains($query, 'DROP CONSTRAINT "fk_child"')), 2);
+    }
+
+    public function forgetsAPendingForeignKeyMadeAgain(): void
+    {
+        [$driver, $handler, $child, $foreignKey] = $this->pendingForeignKey();
+        $driver->fakePdo()->willReturn([]);
+
+        $handler->createForeignKey($child, $foreignKey);
+        $handler->createPendingForeignKeys();
+
+        Assert::count(\array_filter(self::statements($driver), static fn(string $query): bool => \str_contains($query, 'ADD CONSTRAINT "fk_child"')), 2);
     }
 
     public function rebuildKeepsANullableColumnNullable(): void
@@ -401,6 +653,23 @@ final class OracleHandlerTest
         Assert::same($handler->getSchema('users')->getFullName(), 'users');
     }
 
+    private static function numberColumn(string $name, string $nullable = 'N'): array
+    {
+        return ['COLUMN_NAME' => $name, 'DATA_TYPE' => 'NUMBER', 'CHAR_LENGTH' => '0', 'DATA_PRECISION' => '10',
+            'DATA_SCALE' => '0', 'NULLABLE' => $nullable, 'DATA_DEFAULT' => null, 'IDENTITY_COLUMN' => 'NO', 'COMMENTS' => null];
+    }
+
+    /**
+     * @return list<string> The statements that change the schema or the data, in order.
+     */
+    private static function statements(FakeOracleDriver $driver): array
+    {
+        return \array_values(\array_filter(
+            $driver->queries(),
+            static fn(string $query): bool => \preg_match('/^(ALTER TABLE|UPDATE|DROP|CREATE) /', $query) === 1,
+        ));
+    }
+
     /**
      * @param list<list<array<string, mixed>>> $results Rows of the queries after the session setup.
      * @return array{FakeOracleDriver, OracleHandler}
@@ -424,5 +693,47 @@ final class OracleHandlerTest
     private function table(FakeOracleDriver $driver, string $name): OracleTable
     {
         return new OracleTable($driver, $name, '');
+    }
+
+    /**
+     * A rebuild of `t.c` that leaves the foreign key `child.pc → t.c` pending.
+     *
+     * @return array{FakeOracleDriver, OracleHandler, OracleTable, OracleForeignKey}
+     */
+    private function pendingForeignKey(): array
+    {
+        [$driver, $handler] = $this->handler();
+        $table = $this->table($driver, 't');
+        $driver->fakePdo()
+            ->willReturn([['COUNT(*)' => '1']]) // the table exists
+            ->willReturn([])
+            ->willReturn([self::numberColumn('c', 'Y')])
+            ->willReturn([])
+            ->willReturn([])
+            ->willReturn([])
+            ->willReturn([]) // primary key
+            ->willReturn([['TABLE_NAME' => 'child', 'CONSTRAINT_NAME' => 'fk_child']])
+            ->willReturn([['COUNT(*)' => '1']]) // the child table exists
+            ->willReturn([])
+            ->willReturn([self::numberColumn('pc', 'Y')])
+            ->willReturn([])
+            ->willReturn([
+                ['CONSTRAINT_NAME' => 'fk_child', 'DELETE_RULE' => 'NO ACTION', 'COLUMN_NAME' => 'pc', 'R_TABLE_NAME' => 't', 'R_COLUMN_NAME' => 'c'],
+            ])
+            ->willReturn([])
+            ->willReturn([]) // ADD
+            ->willReturn([]) // UPDATE
+            ->willReturn([]) // DROP CONSTRAINT
+            ->willReturn([]) // DROP COLUMN
+            ->willReturn([]) // RENAME
+            ->willThrow(new \PDOException('ORA-02267: column type incompatible'))
+            ->willReturn([['COUNT(*)' => '0']]); // the child table of the test
+
+        $handler->alterColumn($table, (new OracleColumn('t', 'c'))->integer(), (new OracleColumn('t', 'c'))->string(36));
+
+        $foreignKey = new OracleForeignKey('child', '', 'fk_child');
+        $foreignKey->columns(['pc'])->references('t', ['c']);
+
+        return [$driver, $handler, $this->table($driver, 'child'), $foreignKey];
     }
 }
