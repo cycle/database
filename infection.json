@@ -10,6 +10,7 @@
     "minCoveredMsi": 85,
     "testFramework": "testo",
     "tmpDir": "runtime",
+    "bootstrap": "tests/Mutator/bootstrap.php",
     "logs": {
         "stryker": {
             "badge": "2.x"
@@ -17,6 +18,7 @@
     },
     "mutators": {
         "@default": true,
-        "@function_signature": false
+        "@function_signature": false,
+        "Cycle\\Database\\Tests\\Mutator\\GuardRemoval": true
     }
 }
