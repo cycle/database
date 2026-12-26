@@ -1692,6 +1692,7 @@
     </ClassMustBeFinal>
     <MixedArgumentTypeCoercion>
       <code><![CDATA[$statement]]></code>
+      <code><![CDATA[$this->columns]]></code>
     </MixedArgumentTypeCoercion>
     <UndefinedInterfaceMethod>
       <code><![CDATA[identifier]]></code>

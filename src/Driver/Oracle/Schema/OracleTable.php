@@ -96,6 +96,22 @@ class OracleTable extends AbstractTable
     }
 
     #[\Override]
+    public function hasForeignKey(array $columns): bool
+    {
+        $this->alignForeignKeys($columns);
+
+        return parent::hasForeignKey($columns);
+    }
+
+    #[\Override]
+    public function dropForeignKey(array $columns): self
+    {
+        $this->alignForeignKeys($columns);
+
+        return parent::dropForeignKey($columns);
+    }
+
+    #[\Override]
     protected function fetchColumns(): array
     {
         $checks = $this->fetchCheckConstraints();
@@ -181,6 +197,41 @@ class OracleTable extends AbstractTable
     protected function createForeign(string $name): AbstractForeignKey
     {
         return new OracleForeignKey($this->getFullName(), $this->getPrefix(), $name);
+    }
+
+    /**
+     * Oracle stores the columns of a foreign key in the order of the referenced key. A key whose name
+     * gives no single declared order (a hashed or custom name, see {@see OracleForeignKey::createInstance()})
+     * over the same columns in another order is the declared one read back, unless a key matches exactly.
+     * Keys declared in memory keep their order: two of them over the same columns are different keys. Of
+     * several such keys read back over one set of columns, the first by name is taken.
+     */
+    private function alignForeignKeys(array $columns): void
+    {
+        if ($this->initial->hasForeignKey($columns)) {
+            return;
+        }
+
+        $sorted = $columns;
+        \sort($sorted, \SORT_STRING);
+
+        foreach ($this->initial->getForeignKeys() as $name => $foreignKey) {
+            \assert($foreignKey instanceof OracleForeignKey);
+            $stored = $foreignKey->getColumns();
+            \sort($stored, \SORT_STRING);
+            if (!$foreignKey->hasStoredOrder() || $stored !== $sorted) {
+                continue;
+            }
+
+            $foreignKey->alignColumns($columns);
+
+            $current = $this->current->getForeignKeys()[$name] ?? null;
+            if ($current instanceof OracleForeignKey && $current->hasStoredOrder()) {
+                $current->alignColumns($columns);
+            }
+
+            return;
+        }
     }
 
     /**

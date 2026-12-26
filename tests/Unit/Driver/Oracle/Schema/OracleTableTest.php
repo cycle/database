@@ -88,6 +88,210 @@ final class OracleTableTest
         Assert::same($table->column('c')->getTable(), 't');
     }
 
+    public function findsAKeyReadInTheOrderOfTheReferencedKey(): void
+    {
+        $table = self::tableWithKeys([
+            ['early', 'c', 'id'],
+            ['fk', 'b', 'x'],
+            ['fk', 'a', 'y'],
+        ]);
+
+        Assert::true($table->hasForeignKey(['a', 'b']));
+        Assert::same($table->foreignKey(['a', 'b'])->getName(), 'fk');
+        Assert::same($table->foreignKey(['a', 'b'])->getForeignKeys(), ['y', 'x']);
+        Assert::same($table->foreignKey(['c'])->getForeignKeys(), ['id']);
+        Assert::false($table->getComparator()->hasChanges());
+    }
+
+    public function prefersAKeyOverTheColumnsInTheGivenOrder(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk1', 'a', 'x'],
+            ['fk1', 'b', 'y'],
+            ['fk2', 'b', 'x'],
+            ['fk2', 'a', 'y'],
+        ]);
+
+        Assert::same($table->foreignKey(['b', 'a'])->getName(), 'fk2');
+        Assert::same($table->foreignKey(['a', 'b'])->getName(), 'fk1');
+        Assert::same($table->foreignKey(['a', 'b'])->getForeignKeys(), ['x', 'y']);
+        Assert::false($table->getComparator()->hasChanges());
+    }
+
+    public function findsAKeyOverColumnsGivenOutOfAlphabeticalOrder(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk', 'a', 'x'],
+            ['fk', 'b', 'y'],
+        ]);
+
+        Assert::same($table->foreignKey(['b', 'a'])->getForeignKeys(), ['y', 'x']);
+    }
+
+    public function alignsOnlyOneOfTheKeysOverTheSameColumns(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk1', 'b', 'x'],
+            ['fk1', 'a', 'y'],
+            ['fk2', 'b', 'x', 'other'],
+            ['fk2', 'a', 'y', 'other'],
+        ]);
+
+        Assert::same($table->foreignKey(['a', 'b'])->getName(), 'fk1');
+        Assert::same($table->foreignKey(['b', 'a'])->getName(), 'fk2');
+        Assert::same($table->foreignKey(['b', 'a'])->getForeignTable(), 'other');
+    }
+
+    public function keepsTheOtherKeyWhenTheMatchingOneIsDropped(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk1', 'a', 'x'],
+            ['fk1', 'b', 'y'],
+            ['fk2', 'b', 'x', 'other'],
+            ['fk2', 'a', 'y', 'other'],
+        ]);
+
+        $table->dropForeignKey(['a', 'b']);
+
+        Assert::same($table->foreignKey(['a', 'b'])->getName(), 'fk1');
+        Assert::same($table->foreignKey(['b', 'a'])->getForeignKeys(), ['x', 'y']);
+    }
+
+    public function keepsKeysDeclaredOverTheSameColumnsInAnotherOrder(): void
+    {
+        $table = self::tableWithKeys([]);
+
+        $table->foreignKey(['a', 'b'])->references('parent', ['y', 'x']);
+        $table->foreignKey(['b', 'a'])->references('other', ['u', 'v']);
+
+        Assert::count($table->getForeignKeys(), 2);
+        Assert::same($table->foreignKey(['a', 'b'])->getForeignTable(), 'parent');
+        Assert::same($table->foreignKey(['a', 'b'])->getForeignKeys(), ['y', 'x']);
+    }
+
+    public function alignsAKeyReadBackOnlyOnce(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk', 'b', 'x'],
+            ['fk', 'a', 'y'],
+        ]);
+
+        Assert::true($table->hasForeignKey(['a', 'b']));
+        Assert::false($table->hasForeignKey(['b', 'a']));
+        Assert::same($table->foreignKey(['a', 'b'])->getForeignKeys(), ['y', 'x']);
+    }
+
+    public function redeclaresAKeyReadBackAfterTheKeysAreReset(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk', 'b', 'x'],
+            ['fk', 'a', 'y'],
+        ]);
+        $state = $table->getState();
+        foreach ($state->getForeignKeys() as $foreignKey) {
+            $state->forgetForeignKey($foreignKey);
+        }
+        $table->setState($state);
+
+        $table->foreignKey(['a', 'b'], false)->references('parent', ['y', 'x']);
+
+        Assert::same($table->foreignKey(['a', 'b'])->getName(), 'fk');
+        Assert::false($table->getComparator()->hasChanges());
+    }
+
+    public function redeclaresAKeyReadBackInTheStoredOrderAfterTheKeysAreReset(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk', 'b', 'x'],
+            ['fk', 'a', 'y'],
+        ]);
+        $state = $table->getState();
+        foreach ($state->getForeignKeys() as $foreignKey) {
+            $state->forgetForeignKey($foreignKey);
+        }
+        $table->setState($state);
+
+        $table->foreignKey(['b', 'a'], false)->references('parent', ['x', 'y']);
+
+        Assert::same($table->foreignKey(['b', 'a'])->getName(), 'fk');
+        Assert::false($table->getComparator()->hasChanges());
+    }
+
+    public function leavesAKeyDeclaredUnderTheNameOfTheKeyReadBack(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk', 'b', 'x'],
+            ['fk', 'a', 'y'],
+        ]);
+        $state = $table->getState();
+        foreach ($state->getForeignKeys() as $foreignKey) {
+            $state->forgetForeignKey($foreignKey);
+        }
+        $declared = new OracleForeignKey('child', '', 'fk');
+        $declared->columns(['c'])->references('parent', ['z']);
+        $state->registerForeignKey($declared);
+        $table->setState($state);
+
+        $table->hasForeignKey(['a', 'b']);
+
+        Assert::same($table->getForeignKeys()['fk']->getColumns(), ['c']);
+        Assert::same($table->getForeignKeys()['fk']->getForeignKeys(), ['z']);
+    }
+
+    public function dropsAKeyReadInTheOrderOfTheReferencedKey(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk', 'b', 'x'],
+            ['fk', 'a', 'y'],
+        ]);
+
+        $table->dropForeignKey(['a', 'b']);
+
+        Assert::same($table->getForeignKeys(), []);
+        Assert::count($table->getComparator()->droppedForeignKeys(), 1);
+    }
+
+    public function findsNoKeyOverOtherColumns(): void
+    {
+        $table = self::tableWithKeys([
+            ['fk', 'b', 'x'],
+            ['fk', 'a', 'y'],
+        ]);
+
+        Assert::false($table->hasForeignKey(['a']));
+        Assert::false($table->hasForeignKey(['a', 'b', 'c']));
+        Assert::same($table->foreignKey(['b', 'a'])->getForeignKeys(), ['x', 'y']);
+    }
+
+    /**
+     * @param list<array{0: string, 1: string, 2: string, 3?: string}> $keys Constraint name, column,
+     *        referenced column and table, `parent` by default.
+     */
+    private static function tableWithKeys(array $keys): OracleTable
+    {
+        $driver = FakeOracleDriver::make();
+        $driver->fakePdo()
+            ->willReturn([]) // session
+            ->willReturn([['COUNT(*)' => '1']])
+            ->willReturn([])
+            ->willReturn([
+                self::column('a', 'NUMBER', precision: '10', scale: '0'),
+                self::column('b', 'NUMBER', precision: '10', scale: '0'),
+                self::column('c', 'NUMBER', precision: '10', scale: '0'),
+            ])
+            ->willReturn([])
+            ->willReturn(\array_map(static fn(array $key): array => [
+                'CONSTRAINT_NAME' => $key[0],
+                'DELETE_RULE' => 'NO ACTION',
+                'COLUMN_NAME' => $key[1],
+                'R_TABLE_NAME' => $key[3] ?? 'parent',
+                'R_COLUMN_NAME' => $key[2],
+            ], $keys))
+            ->willReturn([]);
+
+        return new OracleTable($driver, 'child', '');
+    }
+
     private static function column(
         string $name,
         string $type,
