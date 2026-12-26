@@ -306,18 +306,23 @@ final class OracleDriverTest
 
     public function aFailedRollbackDoesNotHideWhyTheTransactionFailed(): void
     {
-        $pdo = \Mockery::mock(\Cycle\Database\Driver\PDOInterface::class);
-        $pdo->shouldReceive('exec')->andReturn(0);
-        $pdo->shouldReceive('beginTransaction')->once()->andReturn(true);
-        $pdo->shouldReceive('prepare')->andThrow(new \PDOException('ORA-02179: valid options'));
-        $pdo->shouldReceive('rollBack')->once()->andThrow(new \PDOException('ORA-03114: not connected to ORACLE'));
+        $driver = $this->driverWithAFailingRollback();
+        $driver->query('SELECT 1 FROM DUAL');
 
-        try {
-            FakeOracleDriver::make()->withPdo($pdo)->beginTransaction('NO SUCH LEVEL');
-            Assert::fail('The failure has to reach the caller.');
-        } catch (StatementException $e) {
-            Assert::same($e->getMessage(), 'ORA-02179: valid options');
-        }
+        $this->assertBeginFailsWith($driver, 'ORA-02179: valid options');
+
+        // The connection is dropped, together with the statements prepared on it.
+        Assert::same($driver->cachedStatements(), 0);
+    }
+
+    public function aFailedRollbackIsLogged(): void
+    {
+        $driver = $this->driverWithAFailingRollback();
+        $driver->setLogger($logger = \Mockery::spy(\Psr\Log\LoggerInterface::class));
+
+        $this->assertBeginFailsWith($driver, 'ORA-02179: valid options');
+
+        $logger->shouldHaveReceived('error')->with('ORA-03114: not connected to ORACLE')->once();
     }
 
     public function isolationLevelIsSetAgainAfterAReconnect(): void
@@ -477,5 +482,31 @@ final class OracleDriverTest
             Assert::same($e->getMessage(), 'Unable to prepare the statement.');
         }
         Assert::same($driver->cachedStatements(), 0);
+    }
+
+    /**
+     * The isolation level is rejected, and the rollback after it finds the connection lost.
+     */
+    private function driverWithAFailingRollback(): FakeOracleDriver
+    {
+        $pdo = \Mockery::mock(\Cycle\Database\Driver\PDOInterface::class);
+        $pdo->shouldReceive('exec')->andReturn(0);
+        $pdo->shouldReceive('beginTransaction')->once()->andReturn(true);
+        $pdo->shouldReceive('prepare')->with('SELECT 1 FROM DUAL')
+            ->andReturn(\Mockery::mock(\Cycle\Database\Driver\PDOStatementInterface::class)->shouldIgnoreMissing(true));
+        $pdo->shouldReceive('prepare')->andThrow(new \PDOException('ORA-02179: valid options'));
+        $pdo->shouldReceive('rollBack')->once()->andThrow(new \PDOException('ORA-03114: not connected to ORACLE'));
+
+        return FakeOracleDriver::make()->withPdo($pdo);
+    }
+
+    private function assertBeginFailsWith(FakeOracleDriver $driver, string $message): void
+    {
+        try {
+            $driver->beginTransaction('NO SUCH LEVEL');
+            Assert::fail('The failure has to reach the caller.');
+        } catch (StatementException $e) {
+            Assert::same($e->getMessage(), $message);
+        }
     }
 }
