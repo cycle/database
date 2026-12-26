@@ -48,7 +48,8 @@ class TransactionDisconnectingTest extends BaseConnectionTest
         } catch (ConnectionException) {
         }
 
-        Assert::same($driver->disconnectCalls, 1);
+        // Both lost connections are dropped, so none is used again.
+        Assert::same($driver->disconnectCalls, 2);
         Assert::same($driver->getTransactionLevel(), 0);
     }
 
@@ -65,7 +66,8 @@ class TransactionDisconnectingTest extends BaseConnectionTest
         } catch (ConnectionException) {
         }
 
-        Assert::same($driver->disconnectCalls, 0);
+        // No retry, but the lost connection is not used again.
+        Assert::same($driver->disconnectCalls, 1);
         Assert::same($driver->getTransactionLevel(), 0);
     }
 
@@ -141,7 +143,8 @@ class TransactionDisconnectingTest extends BaseConnectionTest
         } catch (ConnectionException) {
         }
 
-        Assert::same($driver->disconnectCalls, 1);
+        // Both lost connections are dropped.
+        Assert::same($driver->disconnectCalls, 2);
         // The next transaction is a real one.
         $driver->beginTransaction();
         $this->database->table->insertOne(['name' => 'Anton', 'value' => 123]);

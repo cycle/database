@@ -332,6 +332,60 @@ final class AbstractDriverTest
         Assert::same($driver->getTransactionLevel(), 0);
     }
 
+    public function testDropsTheConnectionWhenBeginLosesIt(): void
+    {
+        $pdo = m::mock(PDOInterface::class);
+        $pdo->shouldReceive('beginTransaction')->once()->andThrow(new \PDOException('server has gone away'));
+        // Prepared again, because the statements of the dropped connection are gone.
+        $pdo->shouldReceive('prepare')->twice()->andReturn(m::mock(PDOStatementInterface::class)->shouldIgnoreMissing());
+        $driver = ConnectionLossDriver::make(config: new SQLiteDriverConfig(queryCache: true, reconnect: false), pdo: $pdo);
+        $driver->query('SELECT 1');
+
+        try {
+            $driver->beginTransaction();
+            Assert::fail('The lost connection must be thrown.');
+        } catch (StatementException\ConnectionException $e) {
+            Assert::same($e->getQuery(), 'BEGIN TRANSACTION');
+        }
+
+        $driver->query('SELECT 1');
+        Assert::same($driver->getTransactionLevel(), 0);
+    }
+
+    public function testKeepsTheConnectionWhenBeginFailsForAnotherReason(): void
+    {
+        $pdo = m::mock(PDOInterface::class);
+        $pdo->shouldReceive('beginTransaction')->once()->andThrow(new \PDOException('boom'));
+        // Prepared once, because the connection and its statements are kept.
+        $pdo->shouldReceive('prepare')->once()->andReturn(m::mock(PDOStatementInterface::class)->shouldIgnoreMissing());
+        $driver = ConnectionLossDriver::make(config: new SQLiteDriverConfig(queryCache: true, reconnect: true), pdo: $pdo);
+        $driver->query('SELECT 1');
+
+        try {
+            $driver->beginTransaction();
+            Assert::fail('The failure must reach the caller.');
+        } catch (StatementException) {
+        }
+
+        $driver->query('SELECT 1');
+        Assert::same($driver->getTransactionLevel(), 0);
+    }
+
+    public function testMapsAFailureToConnectOnBegin(): void
+    {
+        $driver = UnreachableDriver::make(config: new SQLiteDriverConfig(reconnect: false));
+
+        try {
+            $driver->beginTransaction();
+            Assert::fail('The failure must reach the caller.');
+        } catch (StatementException $e) {
+            Assert::instanceOf($e->getPrevious(), DriverException::class);
+            Assert::same($e->getQuery(), 'BEGIN TRANSACTION');
+        }
+
+        Assert::same($driver->getTransactionLevel(), 0);
+    }
+
     public function testMapsAFailedCommit(): never
     {
         $pdo = m::mock(PDOInterface::class);
@@ -445,5 +499,21 @@ final class ConnectionLossDriver extends StubDriver
         return \str_contains($exception->getMessage(), 'gone away')
             ? new StatementException\ConnectionException($exception, $query)
             : new StatementException($exception, $query);
+    }
+}
+
+/**
+ * Fails to connect with a database error of its own, as SQLServerDriver does on an old server.
+ */
+final class UnreachableDriver extends StubDriver
+{
+    protected function mapException(\Throwable $exception, string $query): StatementException
+    {
+        return new StatementException($exception, $query);
+    }
+
+    protected function getPDO(): \PDO|PDOInterface
+    {
+        throw new DriverException('Unable to connect.');
     }
 }

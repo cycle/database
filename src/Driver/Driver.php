@@ -290,7 +290,6 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
                     throw $e;
                 }
 
-                $this->disconnect();
                 $this->transactionLevel = 1;
 
                 return $this->startTransaction($isolationLevel);
@@ -787,7 +786,11 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
             return $result;
         } catch (\Throwable $e) {
             $this->transactionLevel = 0;
-            throw $e instanceof StatementException ? $e : $this->mapException($e, 'BEGIN TRANSACTION');
+            $e instanceof StatementException or $e = $this->mapException($e, 'BEGIN TRANSACTION');
+            // PDO may still report a transaction on a lost connection, and the next BEGIN would fail on it.
+            $e instanceof StatementException\ConnectionException and $this->disconnect();
+
+            throw $e;
         }
     }
 

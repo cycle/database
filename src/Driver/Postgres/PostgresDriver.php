@@ -31,6 +31,9 @@ use Cycle\Database\StatementInterface;
  */
 class PostgresDriver extends Driver implements CursorInterface
 {
+    /**
+     * Outside a transaction block Postgres ignores `SET TRANSACTION` with a warning.
+     */
     protected const ISOLATION_LEVEL_AFTER_BEGIN = true;
 
     /**

@@ -62,6 +62,23 @@ final class TransactionIsolationTest extends DatabaseTestCase
         $driver->rollbackTransaction();
     }
 
+    public function aConnectionLostAtBeginIsNotUsedAgain(): void
+    {
+        $driver = $this->db(driverConfig: ['reconnect' => false])->getDriver();
+        $pid = $this->pid($driver);
+        $this->terminate($pid);
+
+        try {
+            $driver->beginTransaction();
+            Assert::fail('The failure has to reach the caller.');
+        } catch (ConnectionException) {
+        }
+
+        Assert::true($driver->beginTransaction());
+        Assert::notSame($this->pid($driver), $pid);
+        $driver->rollbackTransaction();
+    }
+
     private function pid(DriverInterface $driver): int
     {
         return (int) $driver->query('SELECT pg_backend_pid()')->fetchColumn();
