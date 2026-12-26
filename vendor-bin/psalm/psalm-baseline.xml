@@ -1503,7 +1503,6 @@
       <code><![CDATA[$this->driver]]></code>
       <code><![CDATA[$this->driver]]></code>
       <code><![CDATA[$this->driver]]></code>
-      <code><![CDATA[$this->driver]]></code>
     </PossiblyNullArgument>
     <PossiblyNullReference>
       <code><![CDATA[query]]></code>

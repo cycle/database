@@ -146,27 +146,42 @@ class OracleHandler extends Handler
 
     /**
      * A unique index without sort directions is made as a unique constraint: only a constraint can be
-     * the target of a foreign key.
+     * the target of a foreign key. The constraint gets an index of its own; otherwise Oracle backs it with
+     * any index over the same columns, such as the primary key in another order, and the index reads back
+     * as missing or non-unique.
      *
      * Oracle refuses a second index on the same column list (ORA-01408), such as the index of a foreign
      * key over the primary key columns. It allows one that differs in uniqueness if it is invisible; a
-     * unique index over the primary key columns is still refused (ORA-02261).
+     * unique index over the primary key columns in their order is still refused (ORA-02261).
      */
     #[\Override]
     public function createIndex(AbstractTable $table, AbstractIndex $index): void
     {
+        $invisible = $this->hasKeyIndex($table, $index) ? ' INVISIBLE' : '';
+        // Named after the table schema: the index keeps the table name it was made with, a renamed one too.
+        $tableName = $this->identify($table);
+        $indexName = $this->identify($index);
+
         if (!$index->isUnique() || $index->getSort() !== []) {
-            $statement = "CREATE {$index->sqlStatement($this->driver)}";
-            $this->run($this->hasKeyIndex($table, $index) ? "{$statement} INVISIBLE" : $statement);
+            $sorted = [];
+            /** @var string $column */
+            foreach ($index->getColumns() as $column) {
+                /** @var string|null $direction */
+                $direction = $index->getSort()[$column] ?? null;
+                $sorted[] = $this->identify($column) . (($direction ?? '') === '' ? '' : " {$direction}");
+            }
+
+            $unique = $index->isUnique() ? 'UNIQUE ' : '';
+            $sorted = \implode(', ', $sorted);
+            $this->run("CREATE {$unique}INDEX {$indexName} ON {$tableName} ({$sorted}){$invisible}");
             return;
         }
 
-        $this->run(\sprintf(
-            'ALTER TABLE %s ADD CONSTRAINT %s UNIQUE (%s)',
-            $this->identify($table),
-            $this->identify($index),
-            \implode(', ', \array_map($this->identify(...), $index->getColumns())),
-        ));
+        $columns = \implode(', ', \array_map($this->identify(...), $index->getColumns()));
+        $this->run(
+            "ALTER TABLE {$tableName} ADD CONSTRAINT {$indexName} UNIQUE ({$columns}) "
+            . "USING INDEX (CREATE UNIQUE INDEX {$indexName} ON {$tableName} ({$columns}){$invisible})",
+        );
     }
 
     /**
