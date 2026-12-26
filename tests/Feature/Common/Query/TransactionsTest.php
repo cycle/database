@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cycle\Database\Tests\Feature\Common\Query;
 
 use Cycle\Database\Database;
+use Cycle\Database\Exception\StatementException;
 use Cycle\Testing\Database\Attribute\ExceptDriver;
 use Cycle\Testing\Database\DatabaseTestCase;
 use Cycle\Testing\Database\Driver;
@@ -104,6 +105,28 @@ final class TransactionsTest extends DatabaseTestCase
         );
 
         Assert::same($this->database->table->count(), 1);
+    }
+
+    /**
+     * SQLite has no isolation level to reject.
+     */
+    #[Test]
+    #[ExceptDriver(Driver::SQLite)]
+    public function testRejectedIsolationLevelLeavesNoTransaction(): void
+    {
+        try {
+            $this->database->begin('NO SUCH LEVEL');
+            Assert::fail('The failure has to reach the caller.');
+        } catch (StatementException) {
+        }
+
+        // The connection still works, and the next transaction is a real one.
+        $this->database->begin();
+        $this->database->table->insertOne(['name' => 'Anton', 'value' => 123]);
+        $this->database->rollback();
+
+        Assert::same($this->database->table->count(), 0);
+        Assert::same($this->database->getDriver()->getTransactionLevel(), 0);
     }
 
     #[Test]

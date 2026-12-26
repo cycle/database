@@ -39,6 +39,12 @@ use Cycle\Database\StatementInterface;
 class OracleDriver extends Driver implements CursorInterface
 {
     /**
+     * Oracle takes the isolation level as the first statement of a transaction, and pdo_oci starts
+     * the transaction lazily.
+     */
+    protected const ISOLATION_LEVEL_AFTER_BEGIN = true;
+
+    /**
      * Prepared statements kept per connection, well below the default `OPEN_CURSORS` of 300.
      */
     private const STATEMENT_CACHE_SIZE = 50;
@@ -247,22 +253,6 @@ class OracleDriver extends Driver implements CursorInterface
         } catch (\PDOException $e) {
             throw $this->mapException($e, Interpolator::interpolate($statement, $parameters));
         }
-    }
-
-    /**
-     * Oracle takes the isolation level as the first statement of a transaction, and pdo_oci starts
-     * the transaction lazily, so the level is set after `beginTransaction()`, not before.
-     */
-    #[\Override]
-    public function beginTransaction(?string $isolationLevel = null): bool
-    {
-        $result = parent::beginTransaction();
-
-        if ($isolationLevel !== null && $this->transactionLevel === 1) {
-            $this->setIsolationLevel($isolationLevel);
-        }
-
-        return $result;
     }
 
     /**
