@@ -1,5 +1,36 @@
 # Changelog
 
+## [2.25.0](https://github.com/cycle/database/compare/2.24.2...2.25.0) (2026-12-26)
+
+
+### Features
+
+* **Oracle:** add the Oracle driver ([#346](https://github.com/cycle/database/issues/346)) ([62e686b](https://github.com/cycle/database/commit/62e686b6279a6044f768ff7199de2b800e61c439))
+* **Oracle:** support server-side cursors ([#357](https://github.com/cycle/database/issues/357)) ([0f627c5](https://github.com/cycle/database/commit/0f627c58798368fe1904e78add8dd3bfb7aca33c))
+
+
+### Bug Fixes
+
+* **MySQL:** normalize a zero timestamp default with fractional seconds ([#354](https://github.com/cycle/database/issues/354)) ([5cbfa64](https://github.com/cycle/database/commit/5cbfa6445a0e593c767b5c22d66173c0a4e28967))
+* **Oracle:** check every element of a list in whereJsonContains() ([#355](https://github.com/cycle/database/issues/355)) ([9fdf200](https://github.com/cycle/database/commit/9fdf20045332df0a693bf561c3ccc1714235099f))
+* **Oracle:** create an index over the primary key columns as invisible ([#356](https://github.com/cycle/database/issues/356)) ([48817a9](https://github.com/cycle/database/commit/48817a9ac1b4b7494f7b6b95905f809865954a46))
+* **Oracle:** give a unique constraint an index of its own ([#372](https://github.com/cycle/database/issues/372)) ([52eba33](https://github.com/cycle/database/commit/52eba33f5fa4217d3092f2b19fbd0e913d968240))
+* **Oracle:** keep the LOB of every row in fetchAll() ([#359](https://github.com/cycle/database/issues/359)) ([8d938d6](https://github.com/cycle/database/commit/8d938d67e6c0608d34fb394fdbe6b5b360eb4f35))
+* **Postgres:** return the primary key of a standalone insert without a prefix ([#351](https://github.com/cycle/database/issues/351)) ([ead2570](https://github.com/cycle/database/commit/ead2570088df018d4c692e89fa0420262150acca))
+* **Postgres:** unescape quoted column names in reflected indexes ([#353](https://github.com/cycle/database/issues/353)) ([aafc4ff](https://github.com/cycle/database/commit/aafc4fff886e6626992ddbdf56372cfdb6d72d03))
+* **Query:** reject an unsupported operator in whereJsonLength() ([#350](https://github.com/cycle/database/issues/350)) ([fe0ec5f](https://github.com/cycle/database/commit/fe0ec5f0b44f75bcdc72c6594a24bf52b96ce92d))
+* **SQLServer:** quote the names in sp_rename and the DEFAULT constraint of an altered column ([#352](https://github.com/cycle/database/issues/352)) ([e01f9d2](https://github.com/cycle/database/commit/e01f9d2ae603fb9b0e75672b5eef0a04447edb09))
+
+
+### Documentation
+
+* **Oracle:** require Oracle Database 18c ([9fdf200](https://github.com/cycle/database/commit/9fdf20045332df0a693bf561c3ccc1714235099f))
+
+
+### Dependencies
+
+* require cycle/testing ^1.0 ([b05322f](https://github.com/cycle/database/commit/b05322fef689a9299d2e2549b5e57c45e25452fe))
+
 ## [2.24.2](https://github.com/cycle/database/compare/2.24.1...2.24.2) (2026-12-24)
 
 
