@@ -1478,23 +1478,40 @@
       <code><![CDATA[$constraint]]></code>
       <code><![CDATA[$row['CONSTRAINT_NAME']]]></code>
       <code><![CDATA[$row['TABLE_NAME']]]></code>
+      <code><![CDATA[$row['TABLE_NAME']]]></code>
       <code><![CDATA[$row[0]]]></code>
     </MixedArgument>
     <MixedArrayAccess>
       <code><![CDATA[$row['CONSTRAINT_NAME']]]></code>
+      <code><![CDATA[$row['CONSTRAINT_NAME']]]></code>
+      <code><![CDATA[$row['CONSTRAINT_NAME']]]></code>
+      <code><![CDATA[$row['TABLE_NAME']]]></code>
+      <code><![CDATA[$row['TABLE_NAME']]]></code>
       <code><![CDATA[$row['TABLE_NAME']]]></code>
       <code><![CDATA[$row[0]]]></code>
       <code><![CDATA[$row[0]]]></code>
+      <code><![CDATA[$rows[0]['CONSTRAINT_NAME']]]></code>
     </MixedArrayAccess>
+    <MixedArrayOffset>
+      <code><![CDATA[$child->getForeignKeys()[$row['CONSTRAINT_NAME']]]]></code>
+      <code><![CDATA[$own[$row['CONSTRAINT_NAME']]]]></code>
+      <code><![CDATA[$tables[$row['TABLE_NAME']]]]></code>
+    </MixedArrayOffset>
     <MixedAssignment>
       <code><![CDATA[$constraint]]></code>
+      <code><![CDATA[$row]]></code>
       <code><![CDATA[$row]]></code>
       <code><![CDATA[$row]]></code>
       <code><![CDATA[$tables[]]]></code>
     </MixedAssignment>
     <MixedReturnTypeCoercion>
       <code><![CDATA[$tables]]></code>
+      <code><![CDATA[[
+            'name' => ($rows[0]['GENERATED'] ?? null) === 'USER NAME' ? $rows[0]['CONSTRAINT_NAME'] : null,
+            'columns' => \array_column($rows, 'COLUMN_NAME'),
+        ]]]></code>
       <code><![CDATA[array]]></code>
+      <code><![CDATA[array{name: non-empty-string|null, columns: list<non-empty-string>}]]></code>
     </MixedReturnTypeCoercion>
     <PossiblyNullArgument>
       <code><![CDATA[$this->driver]]></code>
@@ -1503,10 +1520,13 @@
       <code><![CDATA[$this->driver]]></code>
       <code><![CDATA[$this->driver]]></code>
       <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
     </PossiblyNullArgument>
     <PossiblyNullReference>
-      <code><![CDATA[query]]></code>
       <code><![CDATA[execute]]></code>
+      <code><![CDATA[query]]></code>
+      <code><![CDATA[query]]></code>
+      <code><![CDATA[query]]></code>
       <code><![CDATA[query]]></code>
       <code><![CDATA[query]]></code>
       <code><![CDATA[query]]></code>

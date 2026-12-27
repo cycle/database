@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Driver\Oracle\Schema;
 
+use Cycle\Database\Driver\HandlerInterface;
+use Cycle\Database\Driver\Oracle\OracleHandler;
 use Cycle\Database\Schema\AbstractColumn;
 use Cycle\Database\Schema\AbstractForeignKey;
 use Cycle\Database\Schema\AbstractIndex;
@@ -77,6 +79,21 @@ class OracleTable extends AbstractTable
         WHERE "c"."TABLE_NAME" = ? AND "c"."CONSTRAINT_TYPE" = 'C'
             AND (SELECT COUNT(*) FROM "USER_CONS_COLUMNS" "x" WHERE "x"."CONSTRAINT_NAME" = "c"."CONSTRAINT_NAME") = 1
         SQL;
+
+    /**
+     * A save that makes foreign keys also fails on one a column rebuild left pending, even when this
+     * table has nothing to sync: a {@see \Cycle\Database\Schema\Reflector} makes them in such saves.
+     */
+    #[\Override]
+    public function save(int $operation = HandlerInterface::DO_ALL, bool $reset = true): void
+    {
+        parent::save($operation, $reset);
+
+        $handler = $this->driver->getSchemaHandler();
+        if ($operation & HandlerInterface::CREATE_FOREIGN_KEYS && $handler instanceof OracleHandler) {
+            $handler->createPendingForeignKeys();
+        }
+    }
 
     #[\Override]
     protected function fetchColumns(): array

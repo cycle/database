@@ -14,6 +14,7 @@ namespace Cycle\Database\Driver\Oracle;
 use Cycle\Database\Driver\Handler;
 use Cycle\Database\Driver\Oracle\Schema\OracleColumn;
 use Cycle\Database\Driver\Oracle\Schema\OracleTable;
+use Cycle\Database\Exception\HandlerException;
 use Cycle\Database\Exception\SchemaException;
 use Cycle\Database\Schema\AbstractColumn;
 use Cycle\Database\Schema\AbstractForeignKey;
@@ -32,6 +33,88 @@ class OracleHandler extends Handler
         WHERE "i"."TABLE_NAME" = ?
         ORDER BY "i"."INDEX_NAME", "ic"."COLUMN_POSITION"
         SQL;
+
+    /**
+     * Foreign keys of any table referencing a primary or unique key that covers the column.
+     */
+    private const REFERENCING_KEYS = <<<'SQL'
+        SELECT "c"."TABLE_NAME", "c"."CONSTRAINT_NAME"
+        FROM "USER_CONSTRAINTS" "c"
+        JOIN "USER_CONSTRAINTS" "r" ON "r"."CONSTRAINT_NAME" = "c"."R_CONSTRAINT_NAME" AND "r"."OWNER" = "c"."R_OWNER"
+        WHERE "c"."CONSTRAINT_TYPE" = 'R' AND "r"."TABLE_NAME" = ?
+            AND EXISTS (
+                SELECT 1 FROM "USER_CONS_COLUMNS" "rc"
+                WHERE "rc"."CONSTRAINT_NAME" = "r"."CONSTRAINT_NAME" AND "rc"."COLUMN_NAME" = ?
+            )
+        ORDER BY "c"."TABLE_NAME", "c"."CONSTRAINT_NAME"
+        SQL;
+
+    private const PRIMARY_KEY = <<<'SQL'
+        SELECT "c"."CONSTRAINT_NAME", "c"."GENERATED", "cc"."COLUMN_NAME"
+        FROM "USER_CONSTRAINTS" "c"
+        JOIN "USER_CONS_COLUMNS" "cc" ON "cc"."CONSTRAINT_NAME" = "c"."CONSTRAINT_NAME"
+        WHERE "c"."TABLE_NAME" = ? AND "c"."CONSTRAINT_TYPE" = 'P'
+        ORDER BY "cc"."POSITION"
+        SQL;
+
+    /**
+     * Foreign keys dropped by a column rebuild that did not fit the new type yet, by constraint name, with
+     * the name of their table: a rename in the same sync moves them along.
+     *
+     * @var array<string, array{non-empty-string, AbstractForeignKey}>
+     */
+    private array $pendingForeignKeys = [];
+
+    /**
+     * Makes again the foreign keys a column rebuild could not, once their table may have followed: a
+     * {@see \Cycle\Database\Schema\Reflector} syncs the tables one by one before it makes any foreign key.
+     */
+    #[\Override]
+    public function syncTable(AbstractTable $table, int $operation = self::DO_ALL): void
+    {
+        parent::syncTable($table, $operation);
+
+        $this->retryPendingForeignKeys();
+    }
+
+    /**
+     * Fails on a foreign key a column rebuild could not make again and that still does not fit. Called on
+     * a save that makes foreign keys, with or without changes of its own.
+     *
+     * @internal
+     *
+     * @throws HandlerException
+     */
+    public function createPendingForeignKeys(): void
+    {
+        $error = $this->retryPendingForeignKeys();
+        if ($error !== null) {
+            $this->pendingForeignKeys = [];
+            throw $error;
+        }
+    }
+
+    #[\Override]
+    public function createForeignKey(AbstractTable $table, AbstractForeignKey $foreignKey): void
+    {
+        unset($this->pendingForeignKeys[$foreignKey->getName()]);
+
+        parent::createForeignKey($table, $foreignKey);
+    }
+
+    /**
+     * A pending foreign key is not in the database: dropping it only forgets it.
+     */
+    #[\Override]
+    public function dropForeignKey(AbstractTable $table, AbstractForeignKey $foreignKey): void
+    {
+        if (isset($this->pendingForeignKeys[$foreignKey->getName()])) {
+            unset($this->pendingForeignKeys[$foreignKey->getName()]);
+            return;
+        }
+
+        parent::dropForeignKey($table, $foreignKey);
+    }
 
     #[\Override]
     public function getSchema(string $table, ?string $prefix = null): AbstractTable
@@ -78,6 +161,23 @@ class OracleHandler extends Handler
     public function dropTable(AbstractTable $table): void
     {
         $this->run("DROP TABLE {$this->identify($table->getInitialName())} PURGE");
+
+        foreach ($this->pendingForeignKeys as $name => [$owner, $foreignKey]) {
+            if ($owner === $table->getInitialName() || $foreignKey->getForeignTable() === $table->getInitialName()) {
+                unset($this->pendingForeignKeys[$name]);
+            }
+        }
+    }
+
+    #[\Override]
+    public function renameTable(string $table, string $name): void
+    {
+        parent::renameTable($table, $name);
+
+        foreach ($this->pendingForeignKeys as $key => [$owner, $foreignKey]) {
+            $owner === $table and $this->pendingForeignKeys[$key][0] = $name;
+            $foreignKey->getForeignTable() === $table and $foreignKey->references($name, $foreignKey->getForeignKeys());
+        }
     }
 
     #[\Override]
@@ -266,12 +366,18 @@ class OracleHandler extends Handler
 
     /**
      * Change the type by moving the data to a new column, since MODIFY cannot do it (see
-     * {@see OracleColumn::requiresRebuild()}). The column moves to the end of the table. Dropping the old
-     * column drops the indexes and foreign keys over it, so the ones in the database are made again.
+     * {@see OracleColumn::requiresRebuild()}). The column moves to the end of the table.
+     *
+     * The data is moved before anything is dropped: DDL commits at once, so a value that does not convert
+     * leaves only the new column, removed again. Dropping the old column would take the keys, indexes and
+     * foreign keys over it along, so the ones in the database are dropped first and made again. A foreign
+     * key that does not fit the new type yet waits for the other column, which may change in the same sync.
      */
     private function rebuildColumn(AbstractTable $table, OracleColumn $column): void
     {
         $existing = new OracleTable($this->driver, $table->getFullName(), '');
+        $primaryKey = $this->primaryKey($table);
+        $inPrimaryKey = \in_array($column->getName(), $primaryKey['columns'], true);
         $indexes = \array_filter(
             $existing->getIndexes(),
             static fn(AbstractIndex $index): bool => \in_array($column->getName(), $index->getColumns(), true),
@@ -280,6 +386,7 @@ class OracleHandler extends Handler
             $existing->getForeignKeys(),
             static fn(AbstractForeignKey $key): bool => \in_array($column->getName(), $key->getColumns(), true),
         );
+        $referencing = $this->referencingKeys($table, $column, $foreignKeys);
 
         $temporary = clone $column;
         $temporary->setName(\substr('tmp_' . $column->getName(), 0, 128));
@@ -289,11 +396,39 @@ class OracleHandler extends Handler
         $temporaryName = $this->identify($temporary);
 
         $this->run("ALTER TABLE {$this->identify($table)} ADD ({$temporary->sqlStatement($this->driver, false)})");
-        $this->run("UPDATE {$this->identify($table)} SET {$temporaryName} = {$name}");
+        try {
+            $this->run("UPDATE {$this->identify($table)} SET {$temporaryName} = {$name}");
+            $column->isNullable() or $this->run("ALTER TABLE {$this->identify($table)} MODIFY ({$temporaryName} NOT NULL)");
+        } catch (HandlerException $e) {
+            try {
+                $this->run("ALTER TABLE {$this->identify($table)} DROP COLUMN {$temporaryName}");
+            } catch (HandlerException) {
+                // The failure of the move is the one to report.
+            }
+            throw $e;
+        }
+
+        // A constraint over more columns blocks the drop (ORA-12991), and a single-column primary key
+        // would go with the column unnoticed. A key referenced by foreign keys cannot be dropped (ORA-02273).
+        foreach ($referencing as [$child, $foreignKey]) {
+            $this->dropForeignKey($child, $foreignKey);
+        }
+        foreach ($foreignKeys as $foreignKey) {
+            $this->dropForeignKey($table, $foreignKey);
+        }
+        foreach ($indexes as $index) {
+            $this->dropIndex($table, $index);
+        }
+        $inPrimaryKey and $this->run("ALTER TABLE {$this->identify($table)} DROP PRIMARY KEY");
+
         $this->run("ALTER TABLE {$this->identify($table)} DROP COLUMN {$name}");
         $this->run("ALTER TABLE {$this->identify($table)} RENAME COLUMN {$temporaryName} TO {$name}");
 
-        $column->isNullable() or $this->run("ALTER TABLE {$this->identify($table)} MODIFY ({$name} NOT NULL)");
+        if ($inPrimaryKey) {
+            $constraint = $primaryKey['name'] === null ? '' : "CONSTRAINT {$this->identify($primaryKey['name'])} ";
+            $keys = \implode(', ', \array_map($this->identify(...), $primaryKey['columns']));
+            $this->run("ALTER TABLE {$this->identify($table)} ADD {$constraint}PRIMARY KEY ({$keys})");
+        }
 
         foreach ($column->alterOperations($this->driver, $column)['add'] as $constraint) {
             $this->run("ALTER TABLE {$this->identify($table)} ADD {$constraint}");
@@ -303,8 +438,80 @@ class OracleHandler extends Handler
             $this->createIndex($table, $index);
         }
         foreach ($foreignKeys as $foreignKey) {
-            $this->createForeignKey($table, $foreignKey);
+            $this->remakeForeignKey($table, $foreignKey);
         }
+        foreach ($referencing as [$child, $foreignKey]) {
+            $this->remakeForeignKey($child, $foreignKey);
+        }
+    }
+
+    /**
+     * Any failure waits, not only another type: rows that no longer match fail the same way, and are
+     * reported by {@see self::createPendingForeignKeys()} if they still do.
+     */
+    private function remakeForeignKey(AbstractTable $table, AbstractForeignKey $foreignKey): void
+    {
+        try {
+            $this->createForeignKey($table, $foreignKey);
+        } catch (HandlerException) {
+            $this->pendingForeignKeys[$foreignKey->getName()] = [$table->getFullName(), $foreignKey];
+        }
+    }
+
+    /**
+     * @return HandlerException|null A failure; the foreign key stays pending.
+     */
+    private function retryPendingForeignKeys(): ?HandlerException
+    {
+        $error = null;
+        foreach ($this->pendingForeignKeys as $name => [$table, $foreignKey]) {
+            try {
+                $this->run("ALTER TABLE {$this->identify($table)} ADD {$foreignKey->sqlStatement($this->driver)}");
+                unset($this->pendingForeignKeys[$name]);
+            } catch (HandlerException $error) {
+                // It stays pending.
+            }
+        }
+
+        return $error;
+    }
+
+    /**
+     * @return array{name: non-empty-string|null, columns: list<non-empty-string>} The name only when given
+     *         by the user, not generated.
+     */
+    private function primaryKey(AbstractTable $table): array
+    {
+        $rows = $this->driver->query(self::PRIMARY_KEY, [$table->getFullName()])->fetchAll(\PDO::FETCH_ASSOC);
+
+        return [
+            'name' => ($rows[0]['GENERATED'] ?? null) === 'USER NAME' ? $rows[0]['CONSTRAINT_NAME'] : null,
+            'columns' => \array_column($rows, 'COLUMN_NAME'),
+        ];
+    }
+
+    /**
+     * @param array<AbstractForeignKey> $own Foreign keys of the table itself over the column, by name:
+     *        constraint names are unique in the schema.
+     *
+     * @return list<array{OracleTable, AbstractForeignKey}> Each table with a foreign key in it.
+     */
+    private function referencingKeys(AbstractTable $table, OracleColumn $column, array $own): array
+    {
+        $rows = $this->driver->query(self::REFERENCING_KEYS, [$table->getFullName(), $column->getName()]);
+
+        $tables = [];
+        $result = [];
+        foreach ($rows as $row) {
+            if (isset($own[$row['CONSTRAINT_NAME']])) {
+                continue;
+            }
+
+            $child = $tables[$row['TABLE_NAME']] ??= new OracleTable($this->driver, $row['TABLE_NAME'], '');
+            $result[] = [$child, $child->getForeignKeys()[$row['CONSTRAINT_NAME']]];
+        }
+
+        return $result;
     }
 
     /**
