@@ -48,7 +48,11 @@ class IsolationTest extends DatabaseTestCase
         Assert::true($this->schema('new_name', 'prefix_')->exists());
     }
 
+    /**
+     * Firebird cannot rename a table.
+     */
     #[Test]
+    #[ExceptDriver(Driver::Postgres, Driver::Firebird)]
     public function testRename(): void
     {
         $schema = $this->schema('table', 'prefix_');

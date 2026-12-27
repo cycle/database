@@ -161,11 +161,12 @@ final class ReadonlySchemaTest extends DatabaseTestCase
     }
 
     /**
-     * Only the SQLite variant outlives the test; Oracle before 23ai has no `DROP TABLE IF EXISTS`.
+     * Only the SQLite variant outlives the test; Oracle before 23ai and Firebird have no `DROP TABLE IF EXISTS`.
      */
     private function dropLeftover(string $table): void
     {
-        $this->driver === TestDriver::Oracle or $this->readonly->execute("DROP TABLE IF EXISTS {$this->driver->quote($table)}");
+        \in_array($this->driver, [TestDriver::Oracle, TestDriver::Firebird], true)
+            or $this->readonly->execute("DROP TABLE IF EXISTS {$this->driver->quote($table)}");
     }
 
     /**

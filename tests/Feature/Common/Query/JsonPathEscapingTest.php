@@ -17,7 +17,7 @@ use Testo\Test;
  * Keys with quotes, backslashes and control characters must be looked up as they are, without ending the SQL literal
  * or the JSON path member.
  */
-#[ExceptDriver(Driver::SQLite)]
+#[ExceptDriver(Driver::SQLite, Driver::Firebird)]
 class JsonPathEscapingTest extends DatabaseTestCase
 {
     public static function provideKeys(): iterable

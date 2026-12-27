@@ -50,6 +50,35 @@
       <code><![CDATA[$this->config['drivers']]]></code>
     </PossiblyUndefinedStringArrayOffset>
   </file>
+  <file src="src/Config/Firebird/ConnectionConfig.php">
+    <MixedArgumentTypeCoercion>
+      <code><![CDATA[$options]]></code>
+    </MixedArgumentTypeCoercion>
+  </file>
+  <file src="src/Config/Firebird/DsnConnectionConfig.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[DsnConnectionConfig]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/Config/Firebird/TcpConnectionConfig.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[TcpConnectionConfig]]></code>
+    </ClassMustBeFinal>
+    <InvalidArgument>
+      <code><![CDATA[$config]]></code>
+    </InvalidArgument>
+    <PropertyTypeCoercion>
+      <code><![CDATA[(int) $port]]></code>
+    </PropertyTypeCoercion>
+  </file>
+  <file src="src/Config/FirebirdDriverConfig.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdDriverConfig]]></code>
+    </ClassMustBeFinal>
+    <MixedArgumentTypeCoercion>
+      <code><![CDATA[$options]]></code>
+    </MixedArgumentTypeCoercion>
+  </file>
   <file src="src/Config/MySQL/ConnectionConfig.php">
     <ArgumentTypeCoercion>
       <code><![CDATA[$options]]></code>
@@ -848,6 +877,13 @@
     </StringIncrement>
     <TaintedSql>
       <code><![CDATA[$query]]></code>
+      <code><![CDATA['RELEASE SAVEPOINT ' . $this->identifier("SVP{$level}")]]></code>
+      <code><![CDATA['ROLLBACK TO SAVEPOINT ' . $this->identifier("SVP{$level}")]]></code>
+      <code><![CDATA['SAVEPOINT ' . $this->identifier("SVP{$level}")]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
       <code><![CDATA[string]]></code>
       <code><![CDATA[string]]></code>
       <code><![CDATA[string]]></code>
@@ -877,6 +913,335 @@
       <code><![CDATA[string]]></code>
       <code><![CDATA[string]]></code>
     </TaintedSql>
+  </file>
+  <file src="src/Driver/Firebird/FirebirdCompiler.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdCompiler]]></code>
+    </ClassMustBeFinal>
+    <MixedArgument>
+      <code><![CDATA[$column]]></code>
+      <code><![CDATA[$column]]></code>
+      <code><![CDATA[$tokens['columns']]]></code>
+    </MixedArgument>
+    <MixedAssignment>
+      <code><![CDATA[$column]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$value]]></code>
+      <code><![CDATA[$value]]></code>
+    </MixedAssignment>
+    <PossiblyUndefinedStringArrayOffset>
+      <code><![CDATA[$tokens['columns']]]></code>
+      <code><![CDATA[$tokens['forUpdate']]]></code>
+      <code><![CDATA[$tokens['from']]]></code>
+      <code><![CDATA[$tokens['table']]]></code>
+      <code><![CDATA[$tokens['table']]]></code>
+      <code><![CDATA[$tokens['values']]]></code>
+    </PossiblyUndefinedStringArrayOffset>
+  </file>
+  <file src="src/Driver/Firebird/FirebirdDriver.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$sequence]]></code>
+    </ArgumentTypeCoercion>
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdDriver]]></code>
+    </ClassMustBeFinal>
+    <MissingExtensionRequirement>
+      <code><![CDATA[\Pdo\Firebird]]></code>
+      <code><![CDATA[\Pdo\Firebird]]></code>
+      <code><![CDATA[\Pdo\Firebird]]></code>
+    </MissingExtensionRequirement>
+    <MixedArgument>
+      <code><![CDATA[$parameter->getType()]]></code>
+      <code><![CDATA[$parameter->getType()]]></code>
+      <code><![CDATA[match (true) {
+                \is_bool($parameter) => \PDO::PARAM_BOOL,
+                $parameter === null => \PDO::PARAM_NULL,
+                $type === \PDO::PARAM_LOB => \PDO::PARAM_STR,
+                default => $type,
+            }]]></code>
+    </MixedArgument>
+    <MixedArrayOffset>
+      <code><![CDATA[$result[$name]]]></code>
+    </MixedArrayOffset>
+    <MixedAssignment>
+      <code><![CDATA[$code]]></code>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$this->defaultIsolationLevel]]></code>
+      <code><![CDATA[$type]]></code>
+    </MixedAssignment>
+    <MoreSpecificImplementedParamType>
+      <code><![CDATA[$config]]></code>
+    </MoreSpecificImplementedParamType>
+    <PossiblyFalseOperand>
+      <code><![CDATA[$pdo->quote($this->config->timezone)]]></code>
+    </PossiblyFalseOperand>
+    <PropertyTypeCoercion>
+      <code><![CDATA[$this->primaryKeys]]></code>
+    </PropertyTypeCoercion>
+    <StringIncrement>
+      <code><![CDATA[$index]]></code>
+    </StringIncrement>
+    <UndefinedClass>
+      <code><![CDATA[\Pdo\Firebird]]></code>
+      <code><![CDATA[\Pdo\Firebird]]></code>
+      <code><![CDATA[\Pdo\Firebird]]></code>
+      <code><![CDATA[\Pdo\Firebird]]></code>
+    </UndefinedClass>
+    <UnsafeInstantiation>
+      <code><![CDATA[new static(
+            $config,
+            new FirebirdHandler(),
+            new FirebirdCompiler('""'),
+            new QueryBuilder(
+                new FirebirdSelectQuery(),
+                new FirebirdInsertQuery(),
+                new FirebirdUpdateQuery(),
+                new FirebirdDeleteQuery(),
+            ),
+        )]]></code>
+    </UnsafeInstantiation>
+  </file>
+  <file src="src/Driver/Firebird/FirebirdHandler.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$index->getColumns()]]></code>
+      <code><![CDATA[$row['table']]]></code>
+      <code><![CDATA[$table]]></code>
+    </ArgumentTypeCoercion>
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdHandler]]></code>
+    </ClassMustBeFinal>
+    <MixedArgument>
+      <code><![CDATA[$constraint]]></code>
+      <code><![CDATA[$constraint]]></code>
+      <code><![CDATA[$row[0]]]></code>
+    </MixedArgument>
+    <MixedArgumentTypeCoercion>
+      <code><![CDATA[\array_keys($foreignKeys)]]></code>
+    </MixedArgumentTypeCoercion>
+    <MixedArrayAccess>
+      <code><![CDATA[$row[0]]]></code>
+      <code><![CDATA[$row[0]]]></code>
+    </MixedArrayAccess>
+    <MixedAssignment>
+      <code><![CDATA[$constraint]]></code>
+      <code><![CDATA[$constraint]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$tables[]]]></code>
+    </MixedAssignment>
+    <MixedReturnTypeCoercion>
+      <code><![CDATA[$tables]]></code>
+      <code><![CDATA[array]]></code>
+    </MixedReturnTypeCoercion>
+    <PossiblyNullArgument>
+      <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
+      <code><![CDATA[$this->driver]]></code>
+    </PossiblyNullArgument>
+    <PossiblyNullReference>
+      <code><![CDATA[execute]]></code>
+      <code><![CDATA[getTransactionLevel]]></code>
+      <code><![CDATA[query]]></code>
+      <code><![CDATA[query]]></code>
+      <code><![CDATA[query]]></code>
+      <code><![CDATA[query]]></code>
+    </PossiblyNullReference>
+  </file>
+  <file src="src/Driver/Firebird/Query/FirebirdDeleteQuery.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdDeleteQuery]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/Driver/Firebird/Query/FirebirdInsertQuery.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdInsertQuery]]></code>
+    </ClassMustBeFinal>
+    <InvalidReturnStatement>
+      <code><![CDATA[parent::getTokens() + ['return' => $this->getReturning()]]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[array]]></code>
+    </InvalidReturnType>
+    <MixedAssignment>
+      <code><![CDATA[$result]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$value]]></code>
+    </MixedAssignment>
+    <MixedReturnStatement>
+      <code><![CDATA[$result]]></code>
+      <code><![CDATA[$result]]></code>
+      <code><![CDATA[$this->runRow($this)]]></code>
+    </MixedReturnStatement>
+    <NonInvariantDocblockPropertyType>
+      <code><![CDATA[$driver]]></code>
+    </NonInvariantDocblockPropertyType>
+    <PossiblyNullReference>
+      <code><![CDATA[execute]]></code>
+      <code><![CDATA[getPrimaryKey]]></code>
+      <code><![CDATA[isReadonly]]></code>
+      <code><![CDATA[query]]></code>
+    </PossiblyNullReference>
+    <PropertyTypeCoercion>
+      <code><![CDATA[$columns]]></code>
+    </PropertyTypeCoercion>
+    <TaintedSql>
+      <code><![CDATA[$queryString]]></code>
+    </TaintedSql>
+  </file>
+  <file src="src/Driver/Firebird/Query/FirebirdSelectQuery.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdSelectQuery]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/Driver/Firebird/Query/FirebirdUpdateQuery.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdUpdateQuery]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/Driver/Firebird/Schema/FirebirdColumn.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$schema['name']]]></code>
+      <code><![CDATA[$table]]></code>
+    </ArgumentTypeCoercion>
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdColumn]]></code>
+    </ClassMustBeFinal>
+    <InvalidClassConstantType>
+      <code><![CDATA[EXCLUDE_FROM_COMPARE]]></code>
+    </InvalidClassConstantType>
+    <LooseEqualityComparison>
+      <code><![CDATA[$current == $previous]]></code>
+    </LooseEqualityComparison>
+    <MixedArgument>
+      <code><![CDATA[$driver->identifier($column->getName())]]></code>
+      <code><![CDATA[$driver->identifier($this->enumConstraint())]]></code>
+      <code><![CDATA[$driver->identifier($this->getName())]]></code>
+      <code><![CDATA[$driver->identifier($this->getName())]]></code>
+      <code><![CDATA[$driver->identifier($this->table)]]></code>
+      <code><![CDATA[\is_array($values) ? $values : \func_get_args()]]></code>
+    </MixedArgument>
+    <MixedArgumentTypeCoercion>
+      <code><![CDATA[$statement]]></code>
+    </MixedArgumentTypeCoercion>
+    <MixedAssignment>
+      <code><![CDATA[$current]]></code>
+      <code><![CDATA[$current]]></code>
+      <code><![CDATA[$default]]></code>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$previous]]></code>
+      <code><![CDATA[$previous]]></code>
+    </MixedAssignment>
+    <MixedOperand>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$name]]></code>
+    </MixedOperand>
+    <PossiblyInvalidPropertyAssignmentValue>
+      <code><![CDATA[$scale]]></code>
+    </PossiblyInvalidPropertyAssignmentValue>
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[__toString]]></code>
+      <code><![CDATA[__toString]]></code>
+      <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="src/Driver/Firebird/Schema/FirebirdForeignKey.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$schema['name']]]></code>
+      <code><![CDATA[$table]]></code>
+    </ArgumentTypeCoercion>
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdForeignKey]]></code>
+    </ClassMustBeFinal>
+  </file>
+  <file src="src/Driver/Firebird/Schema/FirebirdIndex.php">
+    <ArgumentTypeCoercion>
+      <code><![CDATA[$schema[0]['name']]]></code>
+      <code><![CDATA[$table]]></code>
+    </ArgumentTypeCoercion>
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdIndex]]></code>
+    </ClassMustBeFinal>
+    <MixedArgument>
+      <code><![CDATA[$driver->identifier(...)]]></code>
+    </MixedArgument>
+    <MixedArgumentTypeCoercion>
+      <code><![CDATA[\array_filter($statement)]]></code>
+      <code><![CDATA[\array_map($driver->identifier(...), $this->columns)]]></code>
+    </MixedArgumentTypeCoercion>
+    <MixedArrayOffset>
+      <code><![CDATA[$this->sort[$column]]]></code>
+    </MixedArrayOffset>
+    <MixedAssignment>
+      <code><![CDATA[$column]]></code>
+      <code><![CDATA[$statement[]]]></code>
+    </MixedAssignment>
+    <UndefinedInterfaceMethod>
+      <code><![CDATA[identifier]]></code>
+      <code><![CDATA[identifier]]></code>
+    </UndefinedInterfaceMethod>
+    <UndefinedMethod>
+      <code><![CDATA[identifier]]></code>
+    </UndefinedMethod>
+  </file>
+  <file src="src/Driver/Firebird/Schema/FirebirdTable.php">
+    <ClassMustBeFinal>
+      <code><![CDATA[FirebirdTable]]></code>
+    </ClassMustBeFinal>
+    <MixedArgument>
+      <code><![CDATA[$schema]]></code>
+    </MixedArgument>
+    <MixedArgumentTypeCoercion>
+      <code><![CDATA[$schema]]></code>
+      <code><![CDATA[$schema]]></code>
+    </MixedArgumentTypeCoercion>
+    <MixedArrayAccess>
+      <code><![CDATA[$row['column']]]></code>
+      <code><![CDATA[$row['column']]]></code>
+      <code><![CDATA[$row['deleteRule']]]></code>
+      <code><![CDATA[$row['foreignColumn']]]></code>
+      <code><![CDATA[$row['foreignTable']]]></code>
+      <code><![CDATA[$row['name']]]></code>
+      <code><![CDATA[$row['name']]]></code>
+      <code><![CDATA[$row['name']]]></code>
+      <code><![CDATA[$row['source']]]></code>
+      <code><![CDATA[$row['updateRule']]]></code>
+    </MixedArrayAccess>
+    <MixedArrayOffset>
+      <code><![CDATA[$indexes[$row['name']]]]></code>
+      <code><![CDATA[$references[$name]]]></code>
+      <code><![CDATA[$references[$name]]]></code>
+      <code><![CDATA[$references[$name]]]></code>
+    </MixedArrayOffset>
+    <MixedAssignment>
+      <code><![CDATA[$indexes[$row['name']][]]]></code>
+      <code><![CDATA[$name]]></code>
+      <code><![CDATA[$references[$name]['columns'][]]]></code>
+      <code><![CDATA[$references[$name]['foreignColumns'][]]]></code>
+      <code><![CDATA[$result[]]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$row]]></code>
+      <code><![CDATA[$schema]]></code>
+    </MixedAssignment>
+    <MixedReturnTypeCoercion>
+      <code><![CDATA[$result]]></code>
+      <code><![CDATA[list<array{name: string, source: string}>]]></code>
+    </MixedReturnTypeCoercion>
   </file>
   <file src="src/Driver/Handler.php">
     <InvalidNullableReturnType>
@@ -2098,6 +2463,7 @@
   <file src="src/Driver/Postgres/Schema/PostgresColumn.php">
     <ArgumentTypeCoercion>
       <code><![CDATA[$column->defaultValue]]></code>
+      <code><![CDATA[$this->defaultValue]]></code>
     </ArgumentTypeCoercion>
     <ClassMustBeFinal>
       <code><![CDATA[PostgresColumn]]></code>
@@ -2125,10 +2491,6 @@
       <code><![CDATA[$schema['column_name']]]></code>
       <code><![CDATA[$schema['typname']]]></code>
       <code><![CDATA[$schema['typname']]]></code>
-      <code><![CDATA[$this->defaultValue]]></code>
-      <code><![CDATA[$this->defaultValue]]></code>
-      <code><![CDATA[$this->defaultValue]]></code>
-      <code><![CDATA[$this->defaultValue]]></code>
       <code><![CDATA[$this->defaultValue]]></code>
       <code><![CDATA[$value]]></code>
       <code><![CDATA[\is_array($values) ? $values : \func_get_args()]]></code>
@@ -2811,8 +3173,6 @@
       <code><![CDATA[$schema['IS_NULLABLE']]]></code>
       <code><![CDATA[$this->defaultValue]]></code>
       <code><![CDATA[$this->defaultValue]]></code>
-      <code><![CDATA[$this->defaultValue]]></code>
-      <code><![CDATA[$this->defaultValue]]></code>
       <code><![CDATA[$value]]></code>
       <code><![CDATA[\is_array($values) ? $values : \func_get_args()]]></code>
     </MixedArgument>
@@ -2823,7 +3183,6 @@
     <MixedArrayAccess>
       <code><![CDATA[$constraint['definition']]]></code>
       <code><![CDATA[$constraint['name']]]></code>
-      <code><![CDATA[$this->defaultValue[0]]]></code>
       <code><![CDATA[$this->defaultValue[0]]]></code>
     </MixedArrayAccess>
     <MixedAssignment>
@@ -3502,6 +3861,7 @@
       <code><![CDATA[$an_array['statement']]]></code>
     </PossiblyUndefinedStringArrayOffset>
     <TaintedSql>
+      <code><![CDATA[string]]></code>
       <code><![CDATA[string]]></code>
       <code><![CDATA[string]]></code>
       <code><![CDATA[string]]></code>
