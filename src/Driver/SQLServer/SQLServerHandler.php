@@ -169,7 +169,6 @@ class SQLServerHandler extends Handler
         //applying type change... yeah...
 
         $indexesBackup = [];
-        $foreignBackup = [];
         foreach ($table->getIndexes() as $index) {
             if (\in_array($column->getName(), $index->getColumns(), true)) {
                 $indexesBackup[] = $index;
@@ -177,11 +176,9 @@ class SQLServerHandler extends Handler
             }
         }
 
-        foreach ($table->getForeignKeys() as $foreign) {
-            if ($column->getName() === $foreign->getColumns()) {
-                $foreignBackup[] = $foreign;
-                $this->dropForeignKey($table, $foreign);
-            }
+        $foreignBackup = $this->existingForeignKeys($table, $column);
+        foreach ($foreignBackup as $foreign) {
+            $this->dropForeignKey($table, $foreign);
         }
 
         //Column will recreate needed constraints

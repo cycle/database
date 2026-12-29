@@ -83,22 +83,21 @@ class MySQLHandler extends Handler
         AbstractColumn $initial,
         AbstractColumn $column,
     ): void {
-        $foreignBackup = [];
-        foreach ($table->getForeignKeys() as $foreign) {
-            if ($column->getName() === $foreign->getColumns()) {
-                $foreignBackup[] = $foreign;
-                $this->dropForeignKey($table, $foreign);
-            }
+        $foreignBackup = $this->existingForeignKeys($table, $column);
+        foreach ($foreignBackup as $foreign) {
+            $this->dropForeignKey($table, $foreign);
         }
 
-        $this->run(
-            "ALTER TABLE {$this->identify($table)}
+        try {
+            $this->run(
+                "ALTER TABLE {$this->identify($table)}
                     CHANGE {$this->identify($initial)} {$column->sqlStatement($this->driver)}",
-        );
-
-        //Restoring FKs
-        foreach ($foreignBackup as $foreign) {
-            $this->createForeignKey($table, $foreign);
+            );
+        } finally {
+            //Restoring FKs, also after a failed change: DDL in MySQL is not transactional
+            foreach ($foreignBackup as $foreign) {
+                $this->createForeignKey($table, $foreign);
+            }
         }
     }
 
