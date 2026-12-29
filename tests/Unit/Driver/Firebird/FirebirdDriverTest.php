@@ -11,6 +11,7 @@ use Cycle\Database\Exception\StatementException;
 use Cycle\Database\Exception\StatementException\ConnectionException;
 use Cycle\Database\Exception\StatementException\ConstrainException;
 use Cycle\Database\Injection\Parameter;
+use Cycle\Database\StatementInterface;
 use Cycle\Database\Tests\Fixtures\FooBarEnum;
 use Cycle\Database\Tests\Unit\Stub\FakeFirebirdDriver;
 use Cycle\Database\Tests\Unit\Stub\TransactionLogPDO;
@@ -561,6 +562,115 @@ final class FirebirdDriverTest
             Assert::instanceOf($e->getPrevious(), DriverException::class);
             Assert::same($e->getPrevious()->getMessage(), "Firebird does not support the isolation level 'chaos'.");
         }
+    }
+
+    public function datetimeWithMicrosecondsKeepsFourDigits(): void
+    {
+        $driver = FakeFirebirdDriver::make(options: ['withDatetimeMicroseconds' => true]);
+
+        $driver->query('SELECT ? FROM RDB$DATABASE', [
+            new \DateTimeImmutable('2024-01-02 03:04:05.123456', new \DateTimeZone('UTC')),
+        ]);
+
+        Assert::same($driver->fakePdo()->executed[0]['params'], [1 => '2024-01-02 03:04:05.1234']);
+    }
+
+    public function cursorRequiresATransaction(): void
+    {
+        $driver = FakeFirebirdDriver::routed();
+
+        Expect::exception(DriverException::class)->withMessage(
+            'Firebird cursor requires an active transaction. '
+            . 'Wrap the cursor iteration in Database::transaction() or call beginTransaction() before cursor().',
+        );
+
+        \iterator_to_array($driver->cursor('SELECT "n" FROM "t"'));
+    }
+
+    public function cursorReadsAStatementOfItsOwnAndClosesIt(): void
+    {
+        $driver = FakeFirebirdDriver::routed();
+        $driver->routedPdo()->on('FROM "t"', [['n' => 1], ['n' => 2]]);
+        $driver->beginTransaction();
+
+        $rows = \iterator_to_array($driver->cursor('SELECT "n" FROM "t" WHERE "n" > ?', [0]), false);
+
+        Assert::same($rows, [['n' => 1], ['n' => 2]]);
+        Assert::same($driver->routedPdo()->executed[0]['params'][1][0], 0);
+        Assert::same($driver->cachedStatements(), 0);
+        Assert::same($driver->routedPdo()->prepared[0]->closed, 1);
+
+        $driver->query('SELECT "n" FROM "t" WHERE "n" > ?', [0]);
+        Assert::same($driver->cachedStatements(), 1, 'Only the cursor bypasses the cache.');
+    }
+
+    public function cursorLeftEarlyIsClosed(): void
+    {
+        $driver = FakeFirebirdDriver::routed();
+        $driver->routedPdo()->on('FROM "t"', [['n' => 1], ['n' => 2]]);
+        $driver->beginTransaction();
+
+        foreach ($driver->cursor('SELECT "n" FROM "t"', mode: StatementInterface::FETCH_NUM) as $row) {
+            Assert::same($row, [1]);
+            break;
+        }
+
+        Assert::same($driver->routedPdo()->prepared[0]->closed, 1);
+    }
+
+    public function cursorThatFailsToPrepareKeepsTheCache(): void
+    {
+        $driver = FakeFirebirdDriver::routed();
+        $driver->beginTransaction();
+
+        try {
+            \iterator_to_array($driver->cursor('SELECT "n" FROM "t" WHERE "n" = ?', [new \stdClass()]));
+            Assert::fail('An object cannot be bound.');
+        } catch (StatementException) {
+        }
+
+        $driver->query('SELECT "n" FROM "t"');
+        Assert::same($driver->cachedStatements(), 1);
+    }
+
+    public function cursorRefusesAStatementThePdoCannotPrepare(): void
+    {
+        $pdo = \Mockery::mock(\Cycle\Database\Driver\PDOInterface::class);
+        $pdo->shouldReceive('beginTransaction')->andReturn(true);
+        $pdo->shouldReceive('prepare')->once()->andReturn(false);
+        $driver = FakeFirebirdDriver::make();
+        $driver->fake = $pdo;
+        $driver->beginTransaction();
+
+        try {
+            \iterator_to_array($driver->cursor('SELECT 1 FROM RDB$DATABASE'));
+            Assert::fail('A failed prepare must be thrown.');
+        } catch (StatementException $e) {
+            Assert::instanceOf($e->getPrevious(), DriverException::class);
+            Assert::same($e->getMessage(), 'Unable to prepare the statement.');
+        }
+    }
+
+    public function fetchErrorOfACursorIsMappedAfterTheRowsBeforeIt(): void
+    {
+        $driver = FakeFirebirdDriver::routed();
+        $error = new \PDOException('SQLSTATE[23000]: violation');
+        $driver->routedPdo()->on('FROM "t"', [['n' => 1], $error]);
+        $driver->beginTransaction();
+
+        $rows = [];
+        try {
+            foreach ($driver->cursor('SELECT "n" FROM "t" WHERE "n" > ?', [0]) as $row) {
+                $rows[] = $row;
+            }
+            Assert::fail('The second fetch fails.');
+        } catch (ConstrainException $e) {
+            Assert::same($e->getPrevious(), $error);
+            Assert::same($e->getQuery(), 'SELECT "n" FROM "t" WHERE "n" > 0');
+        }
+
+        Assert::same($rows, [['n' => 1]]);
+        Assert::same($driver->routedPdo()->prepared[0]->closed, 1);
     }
 
     /**

@@ -967,9 +967,13 @@
       <code><![CDATA[$code]]></code>
       <code><![CDATA[$name]]></code>
       <code><![CDATA[$name]]></code>
+      <code><![CDATA[$row]]></code>
       <code><![CDATA[$this->defaultIsolationLevel]]></code>
       <code><![CDATA[$type]]></code>
     </MixedAssignment>
+    <MixedReturnTypeCoercion>
+      <code><![CDATA[\Generator]]></code>
+    </MixedReturnTypeCoercion>
     <MoreSpecificImplementedParamType>
       <code><![CDATA[$config]]></code>
     </MoreSpecificImplementedParamType>
@@ -982,6 +986,9 @@
     <StringIncrement>
       <code><![CDATA[$index]]></code>
     </StringIncrement>
+    <TaintedSql>
+      <code><![CDATA[$query]]></code>
+    </TaintedSql>
     <UndefinedClass>
       <code><![CDATA[\Pdo\Firebird]]></code>
       <code><![CDATA[\Pdo\Firebird]]></code>

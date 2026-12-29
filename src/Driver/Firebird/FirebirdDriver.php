@@ -13,6 +13,8 @@ namespace Cycle\Database\Driver\Firebird;
 
 use Cycle\Database\Config\DriverConfig;
 use Cycle\Database\Config\FirebirdDriverConfig;
+use Cycle\Database\Driver\CursorInterface;
+use Cycle\Database\Driver\CursorOptions;
 use Cycle\Database\Driver\Driver;
 use Cycle\Database\Driver\Firebird\Query\FirebirdDeleteQuery;
 use Cycle\Database\Driver\Firebird\Query\FirebirdInsertQuery;
@@ -25,6 +27,7 @@ use Cycle\Database\Exception\ReadonlyConnectionException;
 use Cycle\Database\Exception\StatementException;
 use Cycle\Database\Injection\Parameter;
 use Cycle\Database\Injection\ParameterInterface;
+use Cycle\Database\Query\Interpolator;
 use Cycle\Database\Query\QueryBuilder;
 use Cycle\Database\StatementInterface;
 
@@ -34,7 +37,7 @@ use Cycle\Database\StatementInterface;
  * Identifiers are always quoted, so they keep their case: a table made as `users` is the system table
  * name `users`, not `USERS`.
  */
-class FirebirdDriver extends Driver
+class FirebirdDriver extends Driver implements CursorInterface
 {
     /**
      * Firebird error codes ({@see \PDOException::$errorInfo}[1]) of a broken or refused connection.
@@ -87,6 +90,11 @@ class FirebirdDriver extends Driver
      * The isolation level of the transactions started without one; set when a transaction took its own.
      */
     private ?int $defaultIsolationLevel = null;
+
+    /**
+     * Set by a cursor while it prepares its statement, which bypasses the statement cache.
+     */
+    private bool $preparingCursor = false;
 
     /**
      * @param FirebirdDriverConfig $config
@@ -234,6 +242,46 @@ class FirebirdDriver extends Driver
         return $count;
     }
 
+    /**
+     * pdo_firebird fetches the rows from the server cursor as they are read. A statement reads one snapshot
+     * from start to end: that of the transaction in a snapshot one, its own in a read committed one (read
+     * consistency, the default since Firebird 4). The end of the transaction closes the cursor.
+     */
+    #[\Override]
+    public function cursor(
+        string $statement,
+        iterable $parameters = [],
+        CursorOptions $options = new CursorOptions(),
+        int $mode = StatementInterface::FETCH_ASSOC,
+    ): \Generator {
+        if ($this->getTransactionLevel() === 0) {
+            throw new DriverException(
+                'Firebird cursor requires an active transaction. '
+                . 'Wrap the cursor iteration in Database::transaction() or call beginTransaction() before cursor().',
+            );
+        }
+
+        // A statement of its own, outside the cache: a cached one would share its rows with an
+        // open result of the same query, and restart when that query runs during the iteration.
+        $this->preparingCursor = true;
+        try {
+            $cursor = $this->statement($statement, $parameters);
+        } finally {
+            $this->preparingCursor = false;
+        }
+
+        try {
+            while (($row = $cursor->fetch($mode)) !== false) {
+                yield $row;
+            }
+        } catch (\PDOException $e) {
+            throw $this->mapException($e, Interpolator::interpolate($statement, $parameters));
+        } finally {
+            // An open cursor keeps its tables from DDL.
+            $cursor->close();
+        }
+    }
+
     #[\Override]
     public function rollbackTransaction(): bool
     {
@@ -299,6 +347,30 @@ class FirebirdDriver extends Driver
         $pdo->exec('SET TIME ZONE ' . $pdo->quote($this->config->timezone));
 
         return $pdo;
+    }
+
+    #[\Override]
+    protected function prepare(string $query): \PDOStatement|PDOStatementInterface
+    {
+        if (!$this->preparingCursor) {
+            return parent::prepare($query);
+        }
+
+        $statement = $this->getPDO()->prepare($query);
+        // Without PDO::ERRMODE_EXCEPTION a failed prepare returns false instead of throwing.
+        $statement === false and throw new DriverException('Unable to prepare the statement.');
+
+        return $statement;
+    }
+
+    /**
+     * A timestamp keeps 1/10000 s, and Firebird refuses a literal with more digits: of `Y-m-d H:i:s.u` the
+     * first 24 characters are kept, which leaves a value without microseconds as it is.
+     */
+    #[\Override]
+    protected function formatDatetime(\DateTimeInterface $value): string
+    {
+        return \substr(parent::formatDatetime($value), 0, 24);
     }
 
     /**

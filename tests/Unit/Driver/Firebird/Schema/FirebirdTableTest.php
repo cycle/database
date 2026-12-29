@@ -72,6 +72,32 @@ final class FirebirdTableTest
         Assert::same(\count($driver->routedPdo()->executed), 6);
     }
 
+    public function generatedNameOfSixtyThreeCharactersIsKept(): void
+    {
+        // The table, `_foreign_parent_field_1_parent_field_2_` and a 13 character uniqid.
+        $name = self::foreignKeyName('pivot_entit');
+
+        Assert::same(\strlen($name), 63);
+        Assert::string($name)->startsWith('pivot_entit_foreign_parent_field_1_parent_field_2_');
+    }
+
+    public function generatedNameOfSixtyFourCharactersIsHashed(): void
+    {
+        Assert::string(self::foreignKeyName('pivot_entity'))->matchesRegex('/^[0-9a-f]{32}$/');
+    }
+
+    private static function foreignKeyName(string $table): string
+    {
+        $driver = FakeFirebirdDriver::routed();
+        $driver->routedPdo()->on('COUNT(*) FROM "RDB$RELATIONS"', [[0]]);
+
+        $schema = $driver->getSchemaHandler()->getSchema($table);
+        $schema->bigInteger('parent_field_1');
+        $schema->bigInteger('parent_field_2');
+
+        return $schema->foreignKey(['parent_field_1', 'parent_field_2'])->getName();
+    }
+
     /**
      * @return array<string, mixed>
      */
