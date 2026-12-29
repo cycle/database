@@ -91,10 +91,10 @@ abstract class ConnectionExceptionTest extends BaseConnectionTest
     }
 
     /**
-     * Oracle before 23ai needs a table to select from.
+     * Oracle before 23ai and Firebird need a table to select from.
      */
     private function selectAnswer(): string
     {
-        return $this->driver->pick(default: 'SELECT 42', oracle: 'SELECT 42 FROM DUAL');
+        return $this->driver->pick(default: 'SELECT 42', oracle: 'SELECT 42 FROM DUAL', firebird: 'SELECT 42 FROM RDB$DATABASE');
     }
 }

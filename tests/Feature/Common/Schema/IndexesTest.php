@@ -67,7 +67,11 @@ class IndexesTest extends DatabaseTestCase
         SchemaAssert::sameAsInDb($schema);
     }
 
+    /**
+     * Firebird sorts a whole index one way.
+     */
     #[Test]
+    #[ExceptDriver(Driver::MySQL, Driver::MariaDB, Driver::Firebird)]
     public function testCreateOrderedIndex(): void
     {
         $schema = $this->schema('table');
@@ -260,7 +264,11 @@ class IndexesTest extends DatabaseTestCase
         SchemaAssert::sameAsInDb($schema);
     }
 
+    /**
+     * Firebird sorts a whole index one way.
+     */
     #[Test]
+    #[ExceptDriver(Driver::MySQL, Driver::MariaDB, Driver::Firebird)]
     public function testDropOrderedIndex(): void
     {
         $schema = $this->sampleSchemaWithIndexes('table');

@@ -72,10 +72,10 @@ class TransactionDisconnectingTest extends BaseConnectionTest
     }
 
     /**
-     * SQLite runs no statement to set the isolation level.
+     * SQLite runs no statement to set the isolation level, and Firebird sets it as a connection attribute.
      */
     #[Test]
-    #[ExceptDriver(Driver::SQLite)]
+    #[ExceptDriver(Driver::SQLite, Driver::Firebird)]
     public function testReconnectionOnBeginTransactionKeepsTheIsolationLevel(): void
     {
         $driver = $this->wrapDriver();
@@ -99,7 +99,7 @@ class TransactionDisconnectingTest extends BaseConnectionTest
     }
 
     #[Test]
-    #[ExceptDriver(Driver::SQLite)]
+    #[ExceptDriver(Driver::SQLite, Driver::Firebird)]
     public function testReconnectionOnSettingTheIsolationLevel(): void
     {
         $driver = $this->wrapDriver();
@@ -123,7 +123,7 @@ class TransactionDisconnectingTest extends BaseConnectionTest
     }
 
     #[Test]
-    #[ExceptDriver(Driver::SQLite)]
+    #[ExceptDriver(Driver::SQLite, Driver::Firebird)]
     public function testFailedReconnectionOnSettingTheIsolationLevelLeavesNoTransaction(): void
     {
         $driver = $this->wrapDriver();
