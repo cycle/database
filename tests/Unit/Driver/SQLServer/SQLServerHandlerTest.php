@@ -45,14 +45,17 @@ final class SQLServerHandlerTest
 
         $existing = $this->foreignKey('existing', ['code', 'type']);
         $added = $this->foreignKey('added', ['code']);
+        $renamed = $this->foreignKey('new_name', ['code']);
         $comparator = \Mockery::mock(ComparatorInterface::class);
         $comparator->allows('addedForeignKeys')->andReturn([$added]);
-        $comparator->allows('alteredForeignKeys')->andReturn([]);
+        $comparator->allows('alteredForeignKeys')->andReturn([
+            [$renamed, $this->foreignKey('old_name', ['code'])],
+        ]);
         $table = \Mockery::mock(AbstractTable::class);
         $table->allows([
             'getFullName' => 'table',
             'getIndexes' => [],
-            'getForeignKeys' => [$existing, $added, $this->foreignKey('other', ['type'])],
+            'getForeignKeys' => [$existing, $added, $renamed, $this->foreignKey('other', ['type'])],
             'getComparator' => $comparator,
         ]);
 
@@ -64,10 +67,14 @@ final class SQLServerHandlerTest
 
         Assert::same($statements, [
             'ALTER TABLE [table] DROP CONSTRAINT [existing]',
+            'ALTER TABLE [table] DROP CONSTRAINT [old_name]',
             'ALTER TABLE [table] ALTER COLUMN [code] varchar(32) NULL',
             'ALTER TABLE [table] ADD CONSTRAINT [existing] FOREIGN KEY ([code], [type]) '
             . 'REFERENCES [external] ([code], [type]) ON DELETE NO ACTION ON UPDATE NO ACTION',
+            'ALTER TABLE [table] ADD CONSTRAINT [old_name] FOREIGN KEY ([code]) '
+            . 'REFERENCES [external] ([code]) ON DELETE NO ACTION ON UPDATE NO ACTION',
         ]);
+        Assert::same($renamed->getName(), 'new_name');
     }
 
     private function foreignKey(string $name, array $columns): SQLServerForeignKey
