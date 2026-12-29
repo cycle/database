@@ -68,6 +68,17 @@ final class OracleStatementTest
         Assert::null($statement->boundValue(4));
     }
 
+    public function copiesAnOutputString(): void
+    {
+        $statement = $this->statement([]);
+        $statement->bindOutput(1);
+        // The pdo_oci of PHP 8.2 and 8.3 leaves the filled string typed as interned, like a literal.
+        (fn() => $this->bound[1] = 'abc')->call($statement);
+
+        Assert::same($statement->boundValue(1), 'abc');
+        Assert::false(self::isInterned($statement->boundValue(1)));
+    }
+
     public function bindsAStringWithItsLengthOfAtLeastOne(): void
     {
         $inner = \Mockery::mock(\Cycle\Database\Driver\PDOStatementInterface::class);
@@ -140,6 +151,14 @@ final class OracleStatementTest
         \rewind($stream);
 
         return $stream;
+    }
+
+    private static function isInterned(string $value): bool
+    {
+        \ob_start();
+        \debug_zval_dump($value);
+
+        return \str_contains((string) \ob_get_clean(), ' interned');
     }
 
     /**
