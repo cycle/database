@@ -70,7 +70,15 @@ final class OracleStatement implements PDOStatementInterface
 
     public function boundValue(int|string $param): mixed
     {
-        return $this->bound[$param] ?? null;
+        if (!\is_string($this->bound[$param] ?? null)) {
+            return $this->bound[$param] ?? null;
+        }
+
+        // The pdo_oci bundled with PHP 8.2 and 8.3 fills an output string with malloc() and keeps the flags of the
+        // interned '' it replaced, so PHP shares it without counting references and its allocator may resize or
+        // free it while in use; PECL pdo_oci fixed it (php/pecl-database-pdo_oci#20).
+        // pack() always builds a new string; sprintf('%s') would return the same one.
+        return \pack('a*', $this->bound[$param]);
     }
 
     #[\Override]
