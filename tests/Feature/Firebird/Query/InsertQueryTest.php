@@ -6,6 +6,7 @@ namespace Cycle\Database\Tests\Feature\Firebird\Query;
 
 use Cycle\Database\Exception\BuilderException;
 use Cycle\Database\Exception\StatementException;
+use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Tests\Feature\Common\Query\InsertQueryTest as CommonClass;
 use Cycle\Testing\Database\Assert\SqlAssert;
 use Testo\Assert;
@@ -105,6 +106,7 @@ final class InsertQueryTest extends CommonClass
         $this->database->insert('table')->values(['name' => 'Anton'])->onConflict('name')->returning('id');
     }
 
+    #[Test]
     public function stringPrimaryKeyIsReturnedAsItIs(): void
     {
         $schema = $this->schema('codes');
@@ -113,6 +115,31 @@ final class InsertQueryTest extends CommonClass
         $schema->save();
 
         Assert::same($this->database->insert('codes')->values(['code' => '00123'])->run(), '00123');
+    }
+
+    #[Test]
+    public function datetimeWithMicrosecondsKeepsFourDigits(): void
+    {
+        $config = ['options' => ['withDatetimeMicroseconds' => true]];
+        $schema = $this->schema('with_microseconds', driverConfig: $config);
+        $schema->primary('id');
+        $schema->datetime('datetime', 6);
+        $schema->save();
+
+        $db = $this->db(driverConfig: $config);
+        $id = $db->insert('with_microseconds')->values([
+            'datetime' => new \DateTimeImmutable('2026-12-29 10:20:30.123456', $db->getDriver()->getTimezone()),
+        ])->run();
+
+        // pdo_firebird reads a timestamp without the fraction.
+        Assert::same(
+            $db->select(new Fragment('CAST("datetime" AS VARCHAR(24))'))
+                ->from('with_microseconds')
+                ->where('id', $id)
+                ->run()
+                ->fetchColumn(),
+            '2026-12-29 10:20:30.1234',
+        );
     }
 
     private function createTable(): void

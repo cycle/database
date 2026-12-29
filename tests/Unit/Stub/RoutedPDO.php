@@ -22,7 +22,10 @@ final class RoutedPDO implements PDOInterface
     /** @var list<array{int, mixed}> */
     public array $attributesSet = [];
 
-    /** @var list<array{string, list<array<array-key, mixed>>|\Throwable|\Closure}> */
+    /** @var list<RoutedPDOStatement> Every prepared statement, cached or not. */
+    public array $prepared = [];
+
+    /** @var list<array{string, list<array<array-key, mixed>|\Throwable>|\Throwable|\Closure}> */
     private array $routes = [];
 
     /** @var array<int, mixed> */
@@ -31,8 +34,9 @@ final class RoutedPDO implements PDOInterface
     private bool $inTransaction = false;
 
     /**
-     * @param list<array<array-key, mixed>>|\Throwable|\Closure(array<array-key, array{mixed, int}>): list<array<array-key, mixed>> $rows
-     *        Rows, an error to throw, or a function of the bound values that gives the rows.
+     * @param list<array<array-key, mixed>|\Throwable>|\Throwable|\Closure(array<array-key, array{mixed, int}>): list<array<array-key, mixed>> $rows
+     *        Rows, an error to throw, or a function of the bound values that gives the rows. An error among
+     *        the rows is thrown by the fetch that reaches it.
      */
     public function on(string $needle, array|\Throwable|\Closure $rows): self
     {
@@ -51,7 +55,7 @@ final class RoutedPDO implements PDOInterface
 
     /**
      * @param array<array-key, array{mixed, int}> $bound
-     * @return list<array<array-key, mixed>>
+     * @return list<array<array-key, mixed>|\Throwable>
      *
      * @internal Called by {@see RoutedPDOStatement::execute()}.
      */
@@ -73,7 +77,7 @@ final class RoutedPDO implements PDOInterface
     #[\Override]
     public function prepare(string $query, array $options = []): PDOStatementInterface
     {
-        return new RoutedPDOStatement($query, $this);
+        return $this->prepared[] = new RoutedPDOStatement($query, $this);
     }
 
     #[\Override]

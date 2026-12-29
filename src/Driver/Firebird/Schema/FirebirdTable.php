@@ -170,6 +170,17 @@ class FirebirdTable extends AbstractTable
     }
 
     /**
+     * A Firebird name takes up to 63 characters, one less than the generic name keeps.
+     */
+    #[\Override]
+    protected function createIdentifier(string $type, array $columns): string
+    {
+        $name = parent::createIdentifier($type, $columns);
+
+        return \strlen($name) > 63 ? \hash('xxh128', $name) : $name;
+    }
+
+    /**
      * @return list<array{name: string, source: string}>
      */
     private function fetchCheckConstraints(): array

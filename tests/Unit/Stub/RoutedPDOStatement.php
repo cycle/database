@@ -19,6 +19,9 @@ final class RoutedPDOStatement implements PDOStatementInterface
 
     private FakePDOStatement $rows;
 
+    /** Thrown by the fetch after the last row. */
+    private ?\Throwable $failure = null;
+
     public function __construct(
         public readonly string $queryString,
         private readonly RoutedPDO $pdo,
@@ -36,6 +39,14 @@ final class RoutedPDOStatement implements PDOStatementInterface
     public function execute(?array $params = null): bool
     {
         $rows = $this->pdo->run($this->queryString, $this->bound);
+        $this->failure = null;
+        foreach ($rows as $index => $row) {
+            if ($row instanceof \Throwable) {
+                $this->failure = $row;
+                $rows = \array_slice($rows, 0, $index);
+                break;
+            }
+        }
         $this->rows = new FakePDOStatement($this->queryString, static fn(): array => $rows);
 
         return $this->rows->execute();
@@ -47,7 +58,10 @@ final class RoutedPDOStatement implements PDOStatementInterface
         int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0,
     ): mixed {
-        return $this->rows->fetch($mode, $cursorOrientation, $cursorOffset);
+        $row = $this->rows->fetch($mode, $cursorOrientation, $cursorOffset);
+        $row === false && $this->failure !== null and throw $this->failure;
+
+        return $row;
     }
 
     #[\Override]
