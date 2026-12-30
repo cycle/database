@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.50.0@04851168ab26adc41b9a4d573ac8994373755998">
+<files psalm-version="7.59.1@1b279315b2bf7afaefd27c6a642cf77a10d2ba37">
   <file src="src/Config/ConnectionConfig.php">
     <MixedAssignment>
       <code><![CDATA[$options[$key]]]></code>
@@ -2725,8 +2725,6 @@
     <ArgumentTypeCoercion>
       <code><![CDATA[$alias]]></code>
       <code><![CDATA[$column]]></code>
-      <code><![CDATA[$identifier]]></code>
-      <code><![CDATA[$identifier]]></code>
       <code><![CDATA[$identifier]]></code>
       <code><![CDATA[$table]]></code>
     </ArgumentTypeCoercion>
