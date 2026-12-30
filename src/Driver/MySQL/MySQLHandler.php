@@ -14,6 +14,7 @@ namespace Cycle\Database\Driver\MySQL;
 use Cycle\Database\Driver\Handler;
 use Cycle\Database\Driver\MySQL\Exception\MySQLException;
 use Cycle\Database\Driver\MySQL\Schema\MySQLTable;
+use Cycle\Database\Exception\HandlerException;
 use Cycle\Database\Exception\SchemaException;
 use Cycle\Database\Schema\AbstractColumn;
 use Cycle\Database\Schema\AbstractForeignKey;
@@ -23,6 +24,12 @@ use Cycle\Database\Schema\ComparatorInterface;
 
 class MySQLHandler extends Handler
 {
+    /**
+     * A column can't be changed because of a foreign key over it: ER_FK_COLUMN_CANNOT_CHANGE and, on MySQL 8,
+     * ER_FK_INCOMPATIBLE_COLUMNS.
+     */
+    private const FOREIGN_KEY_ERRNOS = [1832, 3780];
+
     /**
      * @psalm-param non-empty-string $table
      */
@@ -83,23 +90,10 @@ class MySQLHandler extends Handler
         AbstractColumn $initial,
         AbstractColumn $column,
     ): void {
-        $foreignBackup = [];
-        foreach ($table->getForeignKeys() as $foreign) {
-            if ($column->getName() === $foreign->getColumns()) {
-                $foreignBackup[] = $foreign;
-                $this->dropForeignKey($table, $foreign);
-            }
-        }
-
         $this->run(
             "ALTER TABLE {$this->identify($table)}
                     CHANGE {$this->identify($initial)} {$column->sqlStatement($this->driver)}",
         );
-
-        //Restoring FKs
-        foreach ($foreignBackup as $foreign) {
-            $this->createForeignKey($table, $foreign);
-        }
     }
 
     public function dropIndex(AbstractTable $table, AbstractIndex $index): void
@@ -174,18 +168,49 @@ class MySQLHandler extends Handler
     #[\Override]
     protected function executeChanges(AbstractTable $table, int $operation, ComparatorInterface $comparator): void
     {
-        if (!($operation & self::CREATE_COLUMNS && $operation & self::ALTER_COLUMNS)
-            || !$this->keyCoversRenamedColumn($table, $comparator)
-        ) {
-            parent::executeChanges($table, $operation, $comparator);
-            return;
+        $create = ($operation & self::CREATE_COLUMNS) !== 0;
+        $alter = ($operation & self::ALTER_COLUMNS) !== 0;
+        // The key added with a new AUTO_INCREMENT column refers to a renamed column by its new name.
+        $alterFirst = $create && $alter && $this->keyCoversRenamedColumn($table, $comparator);
+
+        $this->dropConstrains($table, $operation, $comparator);
+        $create && !$alterFirst and $this->createColumns($table, $comparator);
+        $alter and $this->alterColumns($table, $comparator, $operation);
+        $alterFirst and $this->createColumns($table, $comparator);
+        $this->setConstrains($table, $operation, $comparator);
+    }
+
+    /**
+     * Which changes a foreign key allows depends on the server, its version and sql_mode, so every column is changed
+     * with the keys in place first. Only the columns the server refuses are changed together with their keys.
+     */
+    #[\Override]
+    protected function alterColumns(
+        AbstractTable $table,
+        ComparatorInterface $comparator,
+        int $operation = self::DO_ALL,
+    ): void {
+        $refused = [];
+        $foreignKeys = [];
+        /** @var array{AbstractColumn, AbstractColumn} $pair */
+        foreach ($comparator->alteredColumns() as $pair) {
+            [$current, $initial] = $pair;
+
+            $this->assertValid($current);
+            try {
+                $this->alterColumn($table, $initial, $current);
+            } catch (HandlerException $e) {
+                $keys = self::isForeignKeyError($e)
+                    ? $this->existingForeignKeys($table, $comparator, $current, $operation)
+                    : [];
+                $keys === [] and throw $e;
+
+                $refused[] = $pair;
+                $foreignKeys += $keys;
+            }
         }
 
-        // The key added with a new AUTO_INCREMENT column refers to a renamed column by its new name.
-        $this->dropConstrains($table, $operation, $comparator);
-        $this->alterColumns($table, $comparator);
-        $this->createColumns($table, $comparator);
-        $this->setConstrains($table, $operation, $comparator);
+        $refused === [] or $this->alterColumnsWithForeignKeys($table, $refused, $foreignKeys);
     }
 
     #[\Override]
@@ -251,6 +276,79 @@ class MySQLHandler extends Handler
                 "Column {$column} of type text/blob/json can not have non empty default value",
             );
         }
+    }
+
+    private static function isForeignKeyError(HandlerException $e): bool
+    {
+        $error = $e->getPrevious()?->getPrevious();
+
+        return $error instanceof \PDOException
+            && \in_array((int) ($error->errorInfo[1] ?? 0), self::FOREIGN_KEY_ERRNOS, true);
+    }
+
+    /**
+     * Change the columns and re-create the foreign keys over them.
+     *
+     * DDL in MySQL is not transactional, but a single ALTER TABLE is applied as a whole or not at all. MySQL can't drop
+     * and add a key of the same name in one statement, so the keys are added under a temporary name with the change
+     * and get their own name back after it. When the change or a key fails, the columns and the keys stay as they were.
+     *
+     * @param non-empty-list<array{AbstractColumn, AbstractColumn}> $columns Pairs of current and initial state.
+     * @param array<string, AbstractForeignKey> $foreignKeys
+     */
+    private function alterColumnsWithForeignKeys(AbstractTable $table, array $columns, array $foreignKeys): void
+    {
+        $driver = $this->getDriver();
+        $drop = $change = $add = $rename = [];
+        foreach ($foreignKeys as $name => $foreign) {
+            $temporary = (clone $foreign)->setName('fk_' . \hash('xxh128', "{$table->getFullName()}.{$name}"));
+
+            $drop[] = "DROP FOREIGN KEY {$this->identify($foreign)}";
+            $add[] = "ADD {$temporary->sqlStatement($driver)}";
+            $rename[] = "DROP FOREIGN KEY {$this->identify($temporary)}";
+            $rename[] = "ADD {$foreign->sqlStatement($driver)}";
+        }
+        foreach ($columns as [$current, $initial]) {
+            $change[] = "CHANGE {$this->identify($initial)} {$current->sqlStatement($driver)}";
+        }
+
+        $this->run("ALTER TABLE {$this->identify($table)} " . \implode(', ', [...$drop, ...$change, ...$add]));
+        $this->run("ALTER TABLE {$this->identify($table)} " . \implode(', ', $rename));
+    }
+
+    /**
+     * Foreign keys over the column that are in the database, by their name there. A key added by the same sync is
+     * created after the columns are altered. An altered one has its initial name until then, and its initial definition
+     * as well unless the sync alters foreign keys.
+     *
+     * @return array<string, AbstractForeignKey>
+     */
+    private function existingForeignKeys(
+        AbstractTable $table,
+        ComparatorInterface $comparator,
+        AbstractColumn $column,
+        int $operation,
+    ): array {
+        $added = $comparator->addedForeignKeys();
+        $initials = [];
+        /** @var array{AbstractForeignKey, AbstractForeignKey} $pair */
+        foreach ($comparator->alteredForeignKeys() as $pair) {
+            $initials[$pair[0]->getName()] = $pair[1];
+        }
+
+        $result = [];
+        foreach ($table->getForeignKeys() as $foreign) {
+            if (!\in_array($column->getName(), $foreign->getColumns(), true) || \in_array($foreign, $added, true)) {
+                continue;
+            }
+
+            $initial = $initials[$foreign->getName()] ?? $foreign;
+            $result[$initial->getName()] = $operation & self::ALTER_FOREIGN_KEYS
+                ? (clone $foreign)->setName($initial->getName())
+                : $initial;
+        }
+
+        return $result;
     }
 
     /**

@@ -165,22 +165,14 @@ class SQLServerHandler extends Handler
             throw new SchemaException('SQlServer handler can work only with SQLServer columns');
         }
 
-        //In SQLServer we have to drop ALL related indexes and foreign keys while
-        //applying type change... yeah...
+        //In SQLServer we have to drop ALL related indexes while applying type change... yeah...
+        //Foreign keys stay in place: both sides of a key must have the same type, so a change they block can't succeed
 
         $indexesBackup = [];
-        $foreignBackup = [];
         foreach ($table->getIndexes() as $index) {
             if (\in_array($column->getName(), $index->getColumns(), true)) {
                 $indexesBackup[] = $index;
                 $this->dropIndex($table, $index);
-            }
-        }
-
-        foreach ($table->getForeignKeys() as $foreign) {
-            if ($column->getName() === $foreign->getColumns()) {
-                $foreignBackup[] = $foreign;
-                $this->dropForeignKey($table, $foreign);
             }
         }
 
@@ -201,13 +193,9 @@ class SQLServerHandler extends Handler
             $this->run("ALTER TABLE {$this->identify($table)} {$operation}");
         }
 
-        //Restoring indexes and foreign keys
+        //Restoring indexes
         foreach ($indexesBackup as $index) {
             $this->createIndex($table, $index);
-        }
-
-        foreach ($foreignBackup as $foreign) {
-            $this->createForeignKey($table, $foreign);
         }
     }
 

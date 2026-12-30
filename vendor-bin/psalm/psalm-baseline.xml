@@ -1480,9 +1480,6 @@
       <code><![CDATA[query]]></code>
       <code><![CDATA[query]]></code>
     </PossiblyNullReference>
-    <TypeDoesNotContainType>
-      <code><![CDATA[$column->getName() === $foreign->getColumns()]]></code>
-    </TypeDoesNotContainType>
     <UndefinedInterfaceMethod>
       <code><![CDATA[getSource]]></code>
       <code><![CDATA[identifier]]></code>
@@ -3152,9 +3149,6 @@
     <RedundantFunctionCall>
       <code><![CDATA[\array_values]]></code>
     </RedundantFunctionCall>
-    <TypeDoesNotContainType>
-      <code><![CDATA[$column->getName() === $foreign->getColumns()]]></code>
-    </TypeDoesNotContainType>
     <UndefinedInterfaceMethod>
       <code><![CDATA[identifier]]></code>
     </UndefinedInterfaceMethod>
