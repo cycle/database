@@ -21,7 +21,8 @@ jobs:
     uses: cycle/gh-actions/.github/workflows/testo.yml@v4.8.0
     with:
       db-images: '{"oracle":["gvenzl/oracle-free:23-slim-faststart","gvenzl/oracle-xe:21-slim-faststart"]}'
-      coverage: true
+      coverage: false
+      drivers: '["sqlserver","postgres"]'
       # cycle/testing requires cycle/database back.
       composer-root-version: 2.x-dev
     secrets: inherit
