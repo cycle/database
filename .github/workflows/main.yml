@@ -18,9 +18,8 @@ concurrency:
 jobs:
   testo:
     name: Testo
-    uses: cycle/gh-actions/.github/workflows/testo.yml@v4.7.0
+    uses: cycle/gh-actions/.github/workflows/testo.yml@v4.8.0
     with:
-      drivers: '["sqlite","mysql","mariadb","postgres","sqlserver","oracle","firebird"]'
       db-images: '{"oracle":["gvenzl/oracle-free:23-slim-faststart","gvenzl/oracle-xe:21-slim-faststart"]}'
       coverage: true
       # cycle/testing requires cycle/database back.
