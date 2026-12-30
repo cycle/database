@@ -11,6 +11,7 @@ use Cycle\Database\Exception\BuilderException;
 use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Query\ConflictAction;
+use Cycle\Database\Query\Criteria;
 use Cycle\Database\Query\OnConflict;
 use Cycle\Database\Query\OnConflictWhere;
 use Cycle\Database\Query\QueryParameters;
@@ -121,7 +122,7 @@ final class PostgresOnConflictTest
     public function testTargetWhereAcceptsArrayForm(): void
     {
         $c = PostgresOnConflict::target('resource_key')
-            ->targetWhere(['resource_key' => ['!=' => null]]);
+            ->targetWhere(Criteria::of(['resource_key' => ['!=' => null]]));
 
         Assert::notSame($c->getIndexPredicate(), []);
     }

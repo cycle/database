@@ -16,6 +16,7 @@ use Cycle\Database\Driver\CompilerInterface;
 use Cycle\Database\Exception\BuilderException;
 use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Injection\Parameter;
+use Cycle\Database\Query\Criteria;
 
 trait TokenTrait
 {
@@ -53,6 +54,11 @@ trait TokenTrait
                 return;
             }
 
+            $strict = $complex instanceof Criteria;
+            if ($strict) {
+                $complex = $complex->conditions;
+            }
+
             if (\is_array($complex)) {
                 if (\count($complex) === 0) {
                     // nothing to do
@@ -60,7 +66,7 @@ trait TokenTrait
                 }
 
                 if (\count($complex) === 1) {
-                    $this->flattenWhere($this->booleanToToken($boolean), $complex, $tokens, $wrapper);
+                    $this->flattenWhere($this->booleanToToken($boolean), $complex, $tokens, $wrapper, $strict);
                     return;
                 }
 
@@ -71,6 +77,7 @@ trait TokenTrait
                     $complex,
                     $tokens,
                     $wrapper,
+                    $strict,
                 );
 
                 $tokens[] = ['', ')'];
@@ -157,12 +164,18 @@ trait TokenTrait
      * @param array $where Simplified where definition.
      * @param array $tokens Array to aggregate compiled tokens. Reference.
      * @param callable $wrapper Callback or closure used to wrap/collect every potential parameter.
+     * @param bool $strict Every column must state its operators, see {@see Criteria}.
      * @psalm-param non-empty-string $grouper Grouper type (see self::TOKEN_AND, self::TOKEN_OR).
      *
      * @throws BuilderException
      */
-    private function flattenWhere(string $grouper, array $where, array &$tokens, callable $wrapper): void
-    {
+    private function flattenWhere(
+        string $grouper,
+        array $where,
+        array &$tokens,
+        callable $wrapper,
+        bool $strict = false,
+    ): void {
         $boolean = $this->tokenToBoolean($grouper);
 
         foreach ($where as $key => $value) {
@@ -197,12 +210,12 @@ trait TokenTrait
                     ));
 
                     if (\count($nested) === 1) {
-                        $this->flattenWhere($token, $nested, $tokens, $wrapper);
+                        $this->flattenWhere($token, $nested, $tokens, $wrapper, $strict);
                         continue;
                     }
 
                     $tokens[] = [$this->tokenToBoolean($token), '('];
-                    $this->flattenWhere(CompilerInterface::TOKEN_AND, $nested, $tokens, $wrapper);
+                    $this->flattenWhere(CompilerInterface::TOKEN_AND, $nested, $tokens, $wrapper, $strict);
                     $tokens[] = ['', ')'];
                 }
 
@@ -213,6 +226,11 @@ trait TokenTrait
 
             // AND|OR [name] = [value]
             if (!\is_array($value)) {
+                $strict and throw new BuilderException(\sprintf(
+                    'Criteria expects operators for every column, write `%s` as [\'=\' => $value]',
+                    $key,
+                ));
+
                 $tokens[] = [
                     $boolean,
                     [$key, '=', $wrapper($value)],
@@ -225,6 +243,13 @@ trait TokenTrait
                 'Empty array of conditions for column `%s`',
                 $key,
             ));
+
+            $strict or \array_is_list($value) or \trigger_error(\sprintf(
+                'Operators in a plain array, as in [\'%s\' => [$operator => $value]], are deprecated:'
+                . ' a request value can bring them. Wrap the conditions with %s::of().',
+                $key,
+                Criteria::class,
+            ), \E_USER_DEPRECATED);
 
             if (\count($value) === 1) {
                 $this->pushCondition(

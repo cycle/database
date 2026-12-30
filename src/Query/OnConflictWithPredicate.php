@@ -54,7 +54,8 @@ abstract class OnConflictWithPredicate extends OnConflict
      *    `where()` cannot take): `->targetWhere('resource_key IS NOT NULL')`;
      *  - simple condition — `->targetWhere('resource_key', '!=', null)` (→ `IS NOT NULL`),
      *    `->targetWhere('priority', '>', 5)`, `->targetWhere('col', $value)`;
-     *  - array form — `->targetWhere(['priority' => ['>' => 5], 'resource_key' => ['!=' => null]])`;
+     *  - array form — `->targetWhere(['priority' => 5])`, with operators
+     *    `->targetWhere(Criteria::of(['priority' => ['>' => 5], 'resource_key' => ['!=' => null]]))`;
      *  - {@see \Cycle\Database\Injection\FragmentInterface} — e.g. an {@see \Cycle\Database\Injection\Expression};
      *  - {@see \Closure} — receives an {@see OnConflictWhere} builder for multi-condition
      *    AND/OR groups: `->targetWhere(fn(OnConflictWhere $w) => $w->where(...)->orWhere(...))`.

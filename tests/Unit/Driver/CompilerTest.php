@@ -20,6 +20,7 @@ use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Injection\Parameter;
+use Cycle\Database\Query\Criteria;
 use Cycle\Database\Query\QueryInterface;
 use Cycle\Database\Query\QueryParameters;
 use Testo\Assert;
@@ -154,7 +155,7 @@ final class CompilerTest
             [1],
         ];
         yield 'between in an array condition' => [
-            static fn(Database $db): QueryInterface => $db->select()->from('t')->where(['a' => ['between' => [1, 2]]]),
+            static fn(Database $db): QueryInterface => $db->select()->from('t')->where(Criteria::of(['a' => ['between' => [1, 2]]])),
             "SELECT *\nFROM \"p_t\"\nWHERE \"a\" BETWEEN ? AND ? ",
             [1, 2],
         ];
