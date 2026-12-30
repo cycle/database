@@ -7,7 +7,6 @@ namespace Cycle\Database\Tests\Feature\MySQL\Schema;
 use Cycle\Database\Driver\Handler;
 use Cycle\Database\Exception\HandlerException;
 use Cycle\Database\Schema\AbstractForeignKey;
-use Cycle\Database\Schema\AbstractTable;
 use Cycle\Database\Tests\Feature\Common\Schema\ForeignKeysTest as CommonClass;
 use Cycle\Testing\Database\Assert\SchemaAssert;
 use Testo\Assert;
@@ -45,7 +44,7 @@ final class ForeignKeysTest extends CommonClass
     }
 
     #[Test]
-    public function testAlterColumnKeepsForeignKey(): void
+    public function testResizeColumnKeepsForeignKey(): void
     {
         $schema = $this->schemaWithStringKey();
         $name = $this->keyOf($schema)->getName();
@@ -61,7 +60,7 @@ final class ForeignKeysTest extends CommonClass
     }
 
     #[Test]
-    public function testAlterColumnWhileAddingForeignKey(): void
+    public function testResizeColumnWhileAddingForeignKey(): void
     {
         $this->externalWithCode();
         $schema = $this->schema('schema');
@@ -78,7 +77,7 @@ final class ForeignKeysTest extends CommonClass
     }
 
     #[Test]
-    public function testAlterColumnTogetherWithItsForeignKey(): void
+    public function testResizeColumnTogetherWithItsForeignKey(): void
     {
         $schema = $this->schemaWithStringKey();
 
@@ -94,14 +93,17 @@ final class ForeignKeysTest extends CommonClass
     }
 
     #[Test]
-    public function testFailedAlterColumnKeepsForeignKey(): void
+    public function testFailedResizeKeepsInitialForeignKey(): void
     {
+        // Without a strict mode MySQL truncates the value and the resize succeeds.
+        $this->database->execute("SET SESSION sql_mode = 'STRICT_ALL_TABLES'");
         $schema = $this->schemaWithStringKey();
         $code = \str_repeat('x', 40);
         $this->database->table('external')->insertOne(['code' => $code]);
         $this->database->table('schema')->insertOne(['external_code' => $code]);
 
         $schema->string('external_code', 32);
+        $schema->foreignKey(['external_code'])->onDelete(AbstractForeignKey::NO_ACTION);
         try {
             $schema->save(Handler::DO_ALL);
             Assert::fail('The value does not fit the new size');
@@ -111,34 +113,24 @@ final class ForeignKeysTest extends CommonClass
         $saved = $this->schema('schema');
         Assert::same($saved->column('external_code')->getSize(), 64);
         Assert::true($saved->hasForeignKey(['external_code']));
+        Assert::same($this->keyOf($saved)->getDeleteRule(), AbstractForeignKey::CASCADE);
+        Assert::same($this->database->table('schema')->select('external_code')->fetchAll()[0]['external_code'], $code);
     }
 
-    private function externalWithCode(): void
+    #[Test]
+    public function testDefaultChangeOverOrphanRowKeepsForeignKey(): void
     {
-        $external = $this->schema('external');
-        $external->primary('id');
-        $external->string('code', 64);
-        $external->index(['code'])->unique(true);
-        $external->save(Handler::DO_ALL);
-    }
+        $schema = $this->schemaWithStringKey();
+        $handler = $schema->getDriver()->getSchemaHandler();
+        $handler->disableForeignKeyConstraints();
+        $this->database->table('schema')->insertOne(['external_code' => 'missing']);
+        $handler->enableForeignKeyConstraints();
 
-    private function schemaWithStringKey(): AbstractTable
-    {
-        $this->externalWithCode();
-
-        $schema = $this->schema('schema');
-        $schema->primary('id');
-        $schema->string('external_code', 64);
-        $schema->foreignKey(['external_code'])
-            ->references('external', ['code'])
-            ->onDelete(AbstractForeignKey::CASCADE);
+        $schema->string('external_code', 64)->defaultValue('none');
         $schema->save(Handler::DO_ALL);
 
-        return $schema;
-    }
-
-    private function keyOf(AbstractTable $schema): AbstractForeignKey
-    {
-        return \array_values($schema->getForeignKeys())[0];
+        $saved = $this->schema('schema');
+        Assert::same($saved->column('external_code')->getDefaultValue(), 'none');
+        Assert::true($saved->hasForeignKey(['external_code']));
     }
 }

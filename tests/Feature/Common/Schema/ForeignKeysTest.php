@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cycle\Database\Tests\Feature\Common\Schema;
 
 use Cycle\Database\Driver\Handler;
+use Cycle\Database\Exception\HandlerException;
 use Cycle\Database\Schema\AbstractColumn;
 use Cycle\Database\Schema\AbstractForeignKey;
 use Cycle\Database\Schema\AbstractTable;
@@ -330,5 +331,119 @@ abstract class ForeignKeysTest extends DatabaseTestCase
         SchemaAssert::sameAsInDb($schema);
         Assert::true($this->schema('schema')->hasForeignKey(['external_id']));
         Assert::true($this->schema('schema')->hasIndex(['external_id']));
+    }
+
+    #[Test]
+    public function testAlterColumnKeepsForeignKey(): void
+    {
+        $schema = $this->schemaWithStringKey();
+        $name = $this->keyOf($schema)->getName();
+
+        $schema->string('external_code', 64)->nullable(false);
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+        $saved = $this->schema('schema');
+        Assert::false($saved->column('external_code')->isNullable());
+        Assert::same($this->keyOf($saved)->getName(), $name);
+        Assert::same($this->keyOf($saved)->getDeleteRule(), AbstractForeignKey::CASCADE);
+    }
+
+    #[Test]
+    public function testAlterColumnWhileAddingForeignKey(): void
+    {
+        $this->externalWithCode();
+        $schema = $this->schema('schema');
+        $schema->primary('id');
+        $schema->string('external_code', 64)->nullable(true);
+        $schema->save(Handler::DO_ALL);
+
+        $schema->string('external_code', 64)->nullable(false);
+        $schema->foreignKey(['external_code'], false)->references('external', ['code']);
+        $schema->save(Handler::DO_ALL);
+
+        Assert::true($this->schema('schema')->hasForeignKey(['external_code']));
+    }
+
+    #[Test]
+    public function testAlterColumnTogetherWithItsForeignKey(): void
+    {
+        $schema = $this->schemaWithStringKey();
+
+        $schema->string('external_code', 64)->nullable(false);
+        $schema->foreignKey(['external_code'])->setName('renamed_key')->onDelete(AbstractForeignKey::NO_ACTION);
+        $schema->save(Handler::DO_ALL);
+
+        SchemaAssert::sameAsInDb($schema);
+        $saved = $this->schema('schema');
+        Assert::false($saved->column('external_code')->isNullable());
+        Assert::same($this->keyOf($saved)->getName(), 'renamed_key');
+        Assert::same($this->keyOf($saved)->getDeleteRule(), AbstractForeignKey::NO_ACTION);
+    }
+
+    #[Test]
+    public function testAlterColumnWithoutAlteringForeignKeys(): void
+    {
+        $schema = $this->schemaWithStringKey();
+
+        $schema->string('external_code', 64)->nullable(false);
+        $schema->foreignKey(['external_code'])->onDelete(AbstractForeignKey::NO_ACTION);
+        $schema->save(Handler::DO_ALL ^ Handler::ALTER_FOREIGN_KEYS);
+
+        $saved = $this->schema('schema');
+        Assert::false($saved->column('external_code')->isNullable());
+        Assert::same($this->keyOf($saved)->getDeleteRule(), AbstractForeignKey::CASCADE);
+    }
+
+    #[Test]
+    public function testFailedAlterColumnKeepsInitialForeignKey(): void
+    {
+        $schema = $this->schemaWithStringKey();
+        $this->database->table('schema')->insertOne(['external_code' => null]);
+
+        $schema->string('external_code', 64)->nullable(false);
+        $schema->foreignKey(['external_code'])->onDelete(AbstractForeignKey::NO_ACTION);
+        try {
+            $schema->save(Handler::DO_ALL);
+            Assert::fail('A NULL value does not fit a NOT NULL column');
+        } catch (HandlerException) {
+        }
+
+        $saved = $this->schema('schema');
+        Assert::true($saved->column('external_code')->isNullable());
+        Assert::true($saved->hasForeignKey(['external_code']));
+        Assert::same($this->keyOf($saved)->getDeleteRule(), AbstractForeignKey::CASCADE);
+    }
+
+    protected function externalWithCode(): void
+    {
+        $external = $this->schema('external');
+        $external->primary('id');
+        $external->string('code', 64);
+        $external->index(['code'])->unique(true);
+        $external->save(Handler::DO_ALL);
+    }
+
+    /**
+     * Table "schema" with a nullable `external_code` that refers to `external.code` on delete cascade.
+     */
+    protected function schemaWithStringKey(): AbstractTable
+    {
+        $this->externalWithCode();
+
+        $schema = $this->schema('schema');
+        $schema->primary('id');
+        $schema->string('external_code', 64)->nullable(true);
+        $schema->foreignKey(['external_code'])
+            ->references('external', ['code'])
+            ->onDelete(AbstractForeignKey::CASCADE);
+        $schema->save(Handler::DO_ALL);
+
+        return $schema;
+    }
+
+    protected function keyOf(AbstractTable $schema): AbstractForeignKey
+    {
+        return \array_values($schema->getForeignKeys())[0];
     }
 }
