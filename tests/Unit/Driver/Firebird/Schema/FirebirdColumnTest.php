@@ -246,12 +246,32 @@ final class FirebirdColumnTest
     #[DataSet(['string', [20], 'string', [10], true], 'shorter string')]
     #[DataSet(['decimal', [8, 2], 'decimal', [10, 2], false], 'wider decimal')]
     #[DataSet(['decimal', [10, 2], 'decimal', [8, 2], true], 'narrower decimal')]
-    #[DataSet(['decimal', [10, 2], 'decimal', [10, 3], true], 'other scale')]
+    #[DataSet(['decimal', [10, 2], 'decimal', [10, 3], true], 'fewer integer digits')]
+    #[DataSet(['decimal', [2, 1], 'decimal', [3, 2], true], 'more scale, same integer digits')]
+    #[DataSet(['decimal', [3, 2], 'decimal', [2, 1], false], 'less scale, same integer digits')]
+    #[DataSet(['decimal', [18, 4], 'decimal', [16, 2], false], 'less scale, same storage')]
+    #[DataSet(['decimal', [10, 2], 'decimal', [9, 1], true], 'BIGINT storage to INTEGER')]
+    #[DataSet(['decimal', [9, 2], 'decimal', [19, 2], false], 'INTEGER storage to INT128')]
+    #[DataSet(['decimal', [20, 2], 'decimal', [18, 0], true], 'INT128 storage to BIGINT')]
+    #[DataSet(['decimal', [5, 2], 'decimal', [4, 2], true], 'INTEGER storage, fewer integer digits')]
+    #[DataSet(['decimal', [4, 0], 'decimal', [5, 0], false], 'DECIMAL(4) to (5) keeps INTEGER storage')]
+    #[DataSet(['decimal', [5, 0], 'decimal', [18, 13], true], 'more scale, wider storage')]
+    #[DataSet(['float', [], 'double', [], false], 'float to double')]
+    #[DataSet(['smallInteger', [], 'double', [], false], 'smallint to double')]
+    #[DataSet(['integer', [], 'double', [], false], 'integer to double')]
+    #[DataSet(['bigInteger', [], 'double', [], true], 'bigint to double')]
+    #[DataSet(['smallInteger', [], 'float', [], false], 'smallint to float')]
+    #[DataSet(['integer', [], 'float', [], true], 'integer to float')]
+    #[DataSet(['double', [], 'float', [], true], 'double to float')]
+    #[DataSet(['float', [], 'integer', [], true], 'float to integer')]
+    #[DataSet(['double', [], 'double', [], false], 'same real type')]
+    #[DataSet(['float', [], 'string', [], true], 'float to string')]
     #[DataSet(['smallInteger', [], 'integer', [], false], 'wider integer')]
     #[DataSet(['integer', [], 'bigInteger', [], false], 'widest integer')]
     #[DataSet(['primary', [], 'bigPrimary', [], false], 'wider identity')]
     #[DataSet(['bigInteger', [], 'integer', [], true], 'narrower integer')]
     #[DataSet(['integer', [], 'decimal', [10, 2], true], 'integer to decimal')]
+    #[DataSet(['decimal', [10, 0], 'integer', [], true], 'decimal to integer')]
     public function rebuildIsNeededForWhatAlterCannotDo(
         string $from,
         array $fromArguments,
@@ -263,6 +283,37 @@ final class FirebirdColumnTest
         $column = (new FirebirdColumn('t', 'c'))->{$to}(...$toArguments);
 
         Assert::same($column->requiresRebuild($initial), $rebuild);
+    }
+
+    public function numericOfFourDigitsIsStoredNarrowerThanDecimal(): void
+    {
+        $numeric = $this->read(['type' => 7, 'subType' => 1, 'precision' => 4, 'scale' => -2]);
+        $decimal = $this->read(['type' => 8, 'subType' => 2, 'precision' => 4, 'scale' => -2]);
+
+        Assert::false($decimal->requiresRebuild($numeric));
+        Assert::true($numeric->requiresRebuild($decimal));
+
+        // NUMERIC(5) is an INTEGER already.
+        $wider = $this->read(['type' => 8, 'subType' => 1, 'precision' => 5, 'scale' => -2]);
+        $narrower = $this->read(['type' => 7, 'subType' => 1, 'precision' => 4, 'scale' => -1]);
+        Assert::true($narrower->requiresRebuild($wider));
+    }
+
+    public function decimalOfNineteenDigitsIsStoredInInt128(): void
+    {
+        $initial = $this->read(['type' => 26, 'subType' => 2, 'precision' => 19, 'scale' => -2]);
+
+        Assert::true((new FirebirdColumn('t', 'c'))->decimal(18, 1)->requiresRebuild($initial));
+    }
+
+    public function decimalWithoutPrecisionHasTheDefaultOne(): void
+    {
+        $initial = $this->read(['type' => 16, 'subType' => 2, 'precision' => null, 'scale' => -2]);
+
+        Assert::false((new FirebirdColumn('t', 'c'))->decimal(18, 2)->requiresRebuild($initial));
+        Assert::true((new FirebirdColumn('t', 'c'))->decimal(17, 2)->requiresRebuild($initial));
+        Assert::true($initial->requiresRebuild((new FirebirdColumn('t', 'c'))->decimal(19, 2)));
+        Assert::false($initial->requiresRebuild((new FirebirdColumn('t', 'c'))->decimal(18, 2)));
     }
 
     public function jsonIsATextColumn(): void

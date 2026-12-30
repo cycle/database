@@ -138,6 +138,10 @@ class FirebirdHandler extends Handler
         $this->run("ALTER TABLE {$this->identify($table)} DROP {$this->identify($column)}");
     }
 
+    /**
+     * In a transaction, queries see the column as it was until the transaction commits: a value written after
+     * the change is cast to the old type, and a rebuilt column is unknown to them.
+     */
     #[\Override]
     public function alterColumn(AbstractTable $table, AbstractColumn $initial, AbstractColumn $column): void
     {
@@ -149,6 +153,10 @@ class FirebirdHandler extends Handler
             "Firebird cannot make column '%s' an identity or stop it being one.",
             $initial->getName(),
         ));
+
+        $rebuild = $column->requiresRebuild($initial);
+        $copy = $this->driver->getTransactionLevel() === 0;
+        $rebuild && !$copy and $this->assertEmpty($table, $initial);
 
         // The enum constraint is recreated with the new set of values. It goes first: Firebird does not
         // rename a column that a CHECK constraint names.
@@ -165,10 +173,9 @@ class FirebirdHandler extends Handler
             ));
         }
 
-        $rebuild = $column->requiresRebuild($initial);
-        $alter = function () use ($table, $initial, $column, $rebuild): void {
+        $alter = function () use ($table, $initial, $column, $rebuild, $copy): void {
             if ($rebuild) {
-                $this->rebuildColumn($table, $column);
+                $this->rebuildColumn($table, $column, $copy);
                 return;
             }
 
@@ -358,33 +365,58 @@ class FirebirdHandler extends Handler
     }
 
     /**
+     * Refuse a rebuild in a transaction unless the table has no rows this transaction wrote and no rows
+     * committed by now. A snapshot transaction does not see the rows committed after it started, but an
+     * autonomous one, started now, does. Rows another transaction has not committed yet stay unseen.
+     *
+     * A SERIALIZABLE transaction is refused without reading the table: it would lock the table and wait for
+     * every connection that wrote to it, and an autocommit connection keeps that lock while it stays open.
+     *
+     * @throws SchemaException
+     */
+    private function assertEmpty(AbstractTable $table, FirebirdColumn $column): void
+    {
+        $isolation = "SELECT RDB\$GET_CONTEXT('SYSTEM', 'ISOLATION_LEVEL') FROM RDB\$DATABASE";
+        $this->driver->query($isolation)->fetchColumn() === 'CONSISTENCY' and throw new SchemaException(\sprintf(
+            "Firebird cannot change the type of column '%s' inside a SERIALIZABLE transaction.",
+            $column->getName(),
+        ));
+
+        $exists = "EXISTS(SELECT 1 FROM {$this->identify($table)})";
+        $hasRows = "EXECUTE BLOCK RETURNS (\"rows\" BOOLEAN) AS BEGIN \"rows\" = {$exists}; "
+            . "IF (NOT \"rows\") THEN IN AUTONOMOUS TRANSACTION DO \"rows\" = {$exists}; SUSPEND; END";
+
+        // Truthy rather than `true`: a stringified fetch gives '1'.
+        $this->driver->query($hasRows)->fetchColumn() and throw new SchemaException(\sprintf(
+            "Firebird cannot change the type of column '%s' inside a transaction while table '%s' has rows.",
+            $column->getName(),
+            $table->getFullName(),
+        ));
+    }
+
+    /**
      * Change the type by moving the data to a new column, since `ALTER COLUMN … TYPE` cannot do it (see
      * {@see FirebirdColumn::requiresRebuild()}). The column moves to the end of the table. A copy that fails,
      * on a value the new type does not take, drops the new column again and leaves the old one as it was.
      *
-     * A column added in a transaction takes no data until the transaction commits, so the copy needs every
-     * statement to commit on its own.
-     *
-     * @throws SchemaException The change runs in a transaction.
+     * DDL takes effect for queries only when its transaction commits: a column added in a transaction takes
+     * no data from it, so the copy needs every statement to commit on its own. An empty table has nothing to
+     * copy and is rebuilt in a transaction too; until that commits, the queries of the transaction do not
+     * know the new column.
      */
-    private function rebuildColumn(AbstractTable $table, FirebirdColumn $column): void
+    private function rebuildColumn(AbstractTable $table, FirebirdColumn $column, bool $copy): void
     {
-        $this->driver->getTransactionLevel() === 0 or throw new SchemaException(\sprintf(
-            "Firebird cannot change the type of column '%s' inside a transaction.",
-            $column->getName(),
-        ));
-
+        $tableName = $this->identify($table);
         $temporary = clone $column;
         $temporary->setName(\substr('tmp_' . $column->getName(), 0, self::MAX_NAME_LENGTH));
         $temporary->nullable(true);
 
-        $tableName = $this->identify($table);
         $name = $this->identify($column);
         $temporaryName = $this->identify($temporary);
 
         $this->run("ALTER TABLE {$tableName} ADD {$temporary->sqlStatement($this->driver, false)}");
         try {
-            $this->run("UPDATE {$tableName} SET {$temporaryName} = {$name}");
+            $copy and $this->run("UPDATE {$tableName} SET {$temporaryName} = {$name}");
         } catch (\Throwable $e) {
             try {
                 $this->run("ALTER TABLE {$tableName} DROP {$temporaryName}");
