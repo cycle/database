@@ -49,6 +49,16 @@ class FirebirdColumn extends AbstractColumn
      */
     private const INTEGER_TYPES = [7 => 'smallint', 8 => 'integer', 16 => 'bigint', 26 => 'int128'];
 
+    /**
+     * The types `ALTER COLUMN … TYPE` turns into a real type: `INTEGER` and `BIGINT` do not fit a `FLOAT`,
+     * nor `BIGINT` a `DOUBLE PRECISION`.
+     */
+    private const REAL_SOURCES = [
+        'float' => ['smallint'],
+        'double precision' => ['smallint', 'integer', 'float'],
+    ];
+
+    private const DEFAULT_PRECISION = 18;
     private const BLOB = 261;
     private const TEXT = 'blob sub_type text';
     private const BINARY = 'blob sub_type binary';
@@ -343,20 +353,28 @@ class FirebirdColumn extends AbstractColumn
     }
 
     /**
-     * Whether the type change needs a new column. `ALTER COLUMN … TYPE` widens an integer and a type within its
-     * family, but never shrinks it, never changes it to or from a BLOB, and never changes the scale of a decimal.
+     * Whether the type change needs a new column. `ALTER COLUMN … TYPE` converts only where the stored value
+     * does not shrink: a wider integer or string, a real type that holds every value of the old one, and a
+     * decimal whose storage and integer digits do not shrink and whose scale does not grow (a smaller scale
+     * rounds, as a copy would).
+     *
+     * Firebird checks a decimal against its storage, not its declared precision, and the altered type is
+     * applied to the stored rows when they are read: a larger scale would make a row that holds more digits
+     * than declared unreadable.
      */
     public function requiresRebuild(self $initial): bool
     {
         $integers = \array_flip(['smallint', 'integer', 'bigint']);
-        if (isset($integers[$this->type], $integers[$initial->type])) {
-            return $integers[$this->type] < $integers[$initial->type];
-        }
+        $decimals = ['decimal', 'numeric'];
 
-        return $this->type !== $initial->type
-            || $this->size < $initial->size
-            || $this->precision < $initial->precision
-            || $this->scale !== $initial->scale;
+        return match (true) {
+            isset($integers[$this->type], $integers[$initial->type])
+                => $integers[$this->type] < $integers[$initial->type],
+            \in_array($this->type, $decimals, true) && \in_array($initial->type, $decimals, true)
+                => !$this->holdsDecimal($initial),
+            $this->type === $initial->type => $this->size < $initial->size,
+            default => !\in_array($initial->type, self::REAL_SOURCES[$this->type] ?? [], true),
+        };
     }
 
     #[\Override]
@@ -383,6 +401,23 @@ class FirebirdColumn extends AbstractColumn
     }
 
     /**
+     * The type code of the integer a decimal is stored in; a precision of 4 or less is a `SMALLINT` for a
+     * `NUMERIC` but an `INTEGER` for a `DECIMAL`.
+     */
+    private static function decimalStorage(string $type, int $precision): int
+    {
+        $storage = match (true) {
+            $precision > 18 => 'int128',
+            $precision > 9 => 'bigint',
+            $precision > 4 || $type === 'decimal' => 'integer',
+            default => 'smallint',
+        };
+
+        // The type codes grow with the width.
+        return \array_flip(self::INTEGER_TYPES)[$storage];
+    }
+
+    /**
      * @return list<string>|null Values of a `CHECK ("column" IN ('a', 'b'))` condition, or `null` for another one.
      */
     private static function parseEnum(string $column, string $source): ?array
@@ -402,11 +437,21 @@ class FirebirdColumn extends AbstractColumn
         return $values;
     }
 
+    private function holdsDecimal(self $initial): bool
+    {
+        $precision = $this->precision ?: self::DEFAULT_PRECISION;
+        $initialPrecision = $initial->precision ?: self::DEFAULT_PRECISION;
+
+        return self::decimalStorage($this->type, $precision) >= self::decimalStorage($initial->type, $initialPrecision)
+            && $precision - $this->scale >= $initialPrecision - $initial->scale
+            && $this->scale <= $initial->scale;
+    }
+
     private function typeStatement(): string
     {
         return match (true) {
             $this->type === 'decimal' || $this->type === 'numeric'
-                => \sprintf('%s(%d, %d)', \strtoupper($this->type), $this->precision ?: 18, $this->scale),
+                => \sprintf('%s(%d, %d)', \strtoupper($this->type), $this->precision ?: self::DEFAULT_PRECISION, $this->scale),
             $this->type === 'varchar' || $this->type === 'char' => \sprintf('%s(%d)', \strtoupper($this->type), $this->size ?: 255),
             default => \strtoupper($this->type),
         };

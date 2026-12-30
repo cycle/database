@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cycle\Database\Tests\Feature\Firebird\Schema;
 
+use Cycle\Database\Driver\DriverInterface;
 use Cycle\Database\Driver\Handler;
 use Cycle\Database\Exception\HandlerException;
 use Cycle\Database\Exception\SchemaException;
@@ -40,7 +41,7 @@ final class FirebirdSchemaTest extends DatabaseTestCase
     /**
      * A column added in a transaction takes no data until the transaction commits: the copy would lose it.
      */
-    public function typeChangeInATransactionIsRefusedBeforeAnyChange(): void
+    public function typeChangeOfATableWithRowsInATransactionIsRefusedBeforeAnyChange(): void
     {
         $this->makeTable('table', ['id' => 'primary', 'value' => 'string(32)']);
         $this->database->table('table')->insertOne(['value' => '7']);
@@ -59,6 +60,124 @@ final class FirebirdSchemaTest extends DatabaseTestCase
 
         Assert::same($this->fetchSchema($schema)->column('value')->getAbstractType(), 'string');
         Assert::same($this->database->select('value')->from('table')->fetchAll(), [['value' => '7']]);
+    }
+
+    public function typeChangeOfAnEmptyTableRunsInATransaction(): void
+    {
+        $this->makeTable('table', ['id' => 'primary', 'value' => 'float', 'after' => 'integer']);
+        $this->makeIndex('table', ['value']);
+
+        $schema = $this->schema('table');
+        $schema->integer('value')->nullable(false)->defaultValue(0);
+
+        $this->database->transaction(static fn() => $schema->save());
+
+        $fetched = $this->fetchSchema($schema);
+        Assert::same($fetched->column('value')->getAbstractType(), 'integer');
+        Assert::false($fetched->column('value')->isNullable());
+        Assert::same($fetched->column('value')->getDefaultValue(), 0);
+        Assert::true($fetched->hasIndex(['value']));
+
+        $this->database->table('table')->insertOne(['after' => 1]);
+        Assert::same($this->database->select('value')->from('table')->fetchAll(), [['value' => 0]]);
+    }
+
+    public function widerDecimalAndRealTypesAreAlteredInPlaceInATransaction(): void
+    {
+        $this->makeTable('table', [
+            'id' => 'primary',
+            'price' => 'decimal(3, 2)',
+            'ratio' => 'float',
+            'count' => 'integer',
+            'after' => 'integer',
+        ]);
+        $this->database->table('table')->insertOne(['price' => 1.25, 'ratio' => 0.5, 'count' => 7, 'after' => 1]);
+
+        $schema = $this->schema('table');
+        $schema->decimal('price', 6, 1);
+        $schema->double('ratio');
+        $schema->double('count');
+        $this->database->transaction(static fn() => $schema->save());
+
+        $fetched = $this->fetchSchema($schema);
+        Assert::same([$fetched->column('price')->getPrecision(), $fetched->column('price')->getScale()], [6, 1]);
+        Assert::same($fetched->column('ratio')->getAbstractType(), 'double');
+        Assert::same($fetched->column('count')->getAbstractType(), 'double');
+        // In place: the columns keep their position.
+        Assert::same(\array_keys($fetched->getColumns()), ['id', 'price', 'ratio', 'count', 'after']);
+        Assert::equals(
+            $this->database->select('price', 'ratio', 'count')->from('table')->fetchAll(),
+            [['price' => '1.3', 'ratio' => 0.5, 'count' => 7.0]],
+        );
+    }
+
+    /**
+     * A larger scale would make a value with more digits than declared unreadable: Firebird checks a decimal
+     * only against its storage.
+     */
+    public function largerScaleIsARebuild(): void
+    {
+        $this->makeTable('table', ['id' => 'primary', 'price' => 'decimal(5, 0)', 'after' => 'integer']);
+        $this->database->table('table')->insertOne(['price' => 300000, 'after' => 1]);
+
+        $schema = $this->schema('table');
+        $schema->decimal('price', 12, 4);
+        $schema->save();
+
+        $fetched = $this->fetchSchema($schema);
+        Assert::same(\array_keys($fetched->getColumns()), ['id', 'after', 'price']);
+        Assert::same($this->database->select('price')->from('table')->fetchAll(), [['price' => '300000.0000']]);
+    }
+
+    /**
+     * Reading the table would wait for the other connection, which keeps its lock on the table while open.
+     */
+    public function rebuildInASerializableTransactionIsRefusedWithoutWaiting(): void
+    {
+        $this->makeTable('table', ['id' => 'primary', 'value' => 'float']);
+        $other = clone $this->database->getDriver();
+        $other->disconnect();
+        $other->execute('INSERT INTO "table" ("value") VALUES (2)');
+        $other->execute('DELETE FROM "table"');
+
+        $schema = $this->schema('table');
+        $schema->integer('value');
+
+        $this->database->begin(DriverInterface::ISOLATION_SERIALIZABLE);
+        try {
+            Expect::exception(SchemaException::class)->withMessageContaining('SERIALIZABLE');
+            $schema->save();
+        } finally {
+            $this->database->rollback();
+            $other->disconnect();
+        }
+    }
+
+    /**
+     * A snapshot transaction does not see the rows committed after it started; dropping the column would
+     * lose their values.
+     */
+    public function rowsCommittedDuringTheTransactionRefuseARebuild(): void
+    {
+        $this->makeTable('table', ['id' => 'primary', 'value' => 'float']);
+        $other = clone $this->database->getDriver();
+        $other->disconnect();
+
+        $schema = $this->schema('table');
+        $schema->integer('value');
+
+        $this->database->begin();
+        try {
+            $this->database->select('id')->from('table')->fetchAll();
+            $other->execute('INSERT INTO "table" ("value") VALUES (2)');
+            $other->disconnect();
+
+            Expect::exception(SchemaException::class);
+            $schema->save();
+        } finally {
+            $this->database->rollback();
+            $other->disconnect();
+        }
     }
 
     public function shorterStringMovesTheDataToANewColumn(): void

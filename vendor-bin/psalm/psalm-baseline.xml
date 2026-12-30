@@ -1057,6 +1057,8 @@
       <code><![CDATA[query]]></code>
       <code><![CDATA[query]]></code>
       <code><![CDATA[query]]></code>
+      <code><![CDATA[query]]></code>
+      <code><![CDATA[query]]></code>
     </PossiblyNullReference>
   </file>
   <file src="src/Driver/Firebird/Query/FirebirdDeleteQuery.php">
