@@ -265,35 +265,6 @@ abstract class Handler implements HandlerInterface, BulkSchemaProviderInterface
         throw new \InvalidArgumentException('Invalid argument type');
     }
 
-    /**
-     * Foreign keys over the column that are in the database already: a key added by the same sync is created
-     * after the columns are altered, and an altered one still has its initial name.
-     *
-     * @return array<AbstractForeignKey>
-     */
-    protected function existingForeignKeys(AbstractTable $table, AbstractColumn $column): array
-    {
-        $comparator = $table->getComparator();
-        $added = $comparator->addedForeignKeys();
-
-        $result = [];
-        foreach ($table->getForeignKeys() as $foreign) {
-            if (\in_array($column->getName(), $foreign->getColumns(), true) && !\in_array($foreign, $added, true)) {
-                $result[$foreign->getName()] = $foreign;
-            }
-        }
-
-        /** @var list<array{AbstractForeignKey, AbstractForeignKey}> $altered */
-        $altered = $comparator->alteredForeignKeys();
-        foreach ($altered as [$current, $initial]) {
-            if (isset($result[$current->getName()])) {
-                $result[$current->getName()] = (clone $current)->setName($initial->getName());
-            }
-        }
-
-        return $result;
-    }
-
     protected function alterForeignKeys(AbstractTable $table, ComparatorInterface $comparator): void
     {
         foreach ($comparator->alteredForeignKeys() as $pair) {
