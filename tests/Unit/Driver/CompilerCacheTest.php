@@ -16,6 +16,7 @@ use Cycle\Database\Driver\Postgres\PostgresOnConflict;
 use Cycle\Database\Driver\SQLite\SQLiteCompiler;
 use Cycle\Database\Driver\SQLite\SQLiteDriver;
 use Cycle\Database\Driver\SQLite\SQLiteOnConflict;
+use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Injection\FragmentInterface;
 use Cycle\Database\Injection\Parameter;
@@ -142,6 +143,27 @@ final class CompilerCacheTest
                 $db('')->select()->from('t')->union(new Fragment('SELECT 4'))
                     ->intersect(new Fragment('SELECT 5'))
                     ->except(new Fragment('SELECT 6')),
+            ],
+        ];
+        foreach (['union', 'unionAll', 'intersect', 'intersectAll', 'except', 'exceptAll'] as $method) {
+            yield "{$method} with parameters before an order and a limit" => [
+                static fn(\Closure $db): array => [
+                    $db('')->select()->from('t')->where('x', 1)
+                        ->{$method}($db('')->select()->from('t')->where('x', 2)->limit(3))
+                        ->orderBy(new Expression('x = ?', 4))
+                        ->limit(5)
+                        ->offset(6),
+                ],
+            ];
+        }
+        yield 'grouping by an expression with parameters before having' => [
+            static fn(\Closure $db): array => [
+                $db('')->select('x')->from('t')->where('x', 1)
+                    ->groupBy(new Expression('x % ?', 2))
+                    ->having('x', '>', 3),
+                $db('')->select('x')->from('t')->where('x', 4)
+                    ->groupBy(new Expression('x % ?', 5))
+                    ->having('x', '>', 6),
             ],
         ];
         yield 'upsert updating a fragment followed by another column' => [

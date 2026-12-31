@@ -223,15 +223,11 @@ final class CompilerCache implements CompilerInterface
             $hash .= 'w' . $this->hashWhere($params, $tokens['where']);
         }
 
+        $hash .= $this->hashGroupBy($params, $tokens['groupBy']);
+
         if ($tokens['having'] !== []) {
             $hash .= 'h' . $this->hashWhere($params, $tokens['having']);
         }
-
-        $hash .= \implode(',', $tokens['groupBy']);
-
-        $hash .= $this->hashOrderBy($params, $tokens['orderBy']);
-
-        $hash .= $this->compiler->hashLimit($params, $tokens);
 
         foreach ($tokens['union'] as $union) {
             $hash .= $union[0];
@@ -265,6 +261,11 @@ final class CompilerCache implements CompilerInterface
 
             $hash .= $except[1];
         }
+
+        // ORDER BY and LIMIT are rendered after UNION, INTERSECT and EXCEPT.
+        $hash .= $this->hashOrderBy($params, $tokens['orderBy']);
+
+        $hash .= $this->compiler->hashLimit($params, $tokens);
 
         return $hash;
     }
@@ -440,5 +441,21 @@ final class CompilerCache implements CompilerInterface
         }
 
         return $hash;
+    }
+
+    /**
+     * @psalm-param array<string|FragmentInterface> $groupBy
+     */
+    private function hashGroupBy(QueryParameters $params, array $groupBy): string
+    {
+        foreach ($groupBy as $identifier) {
+            if ($identifier instanceof FragmentInterface) {
+                foreach ($identifier->getTokens()['parameters'] as $param) {
+                    $params->push($param);
+                }
+            }
+        }
+
+        return \implode(',', $groupBy);
     }
 }
