@@ -625,8 +625,26 @@ abstract class AbstractTable implements TableInterface, ElementInterface
 
         // Syncing our schemas
         if ($reset) {
+            $droppedColumns = ($operation & HandlerInterface::DROP_COLUMNS) !== 0
+                ? $this->getComparator()->droppedColumns()
+                : [];
+
             $this->status = self::STATUS_EXISTS;
             $this->initial->syncState($prepared->current);
+
+            foreach ($droppedColumns as $column) {
+                foreach ($this->current->getIndexes() as $index) {
+                    if (\in_array($column->getName(), $index->getColumns(), true)) {
+                        $this->current->forgetIndex($index);
+                    }
+                }
+
+                foreach ($this->current->getForeignKeys() as $foreign) {
+                    if (\in_array($column->getName(), $foreign->getColumns(), true)) {
+                        $this->current->forgetForeignKey($foreign);
+                    }
+                }
+            }
         }
     }
 
@@ -734,7 +752,7 @@ abstract class AbstractTable implements TableInterface, ElementInterface
             }
 
             foreach ($target->getForeignKeys() as $foreign) {
-                if ($column->getName() === $foreign->getColumns()) {
+                if (\in_array($column->getName(), $foreign->getColumns(), true)) {
                     $target->current->forgetForeignKey($foreign);
                 }
             }

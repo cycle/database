@@ -353,6 +353,39 @@ final class AbstractTableTest
         Assert::same((string) $table, 'p_t');
     }
 
+
+    public function normalizeSchemaForgetsForeignKeysOverDroppedColumns(): void
+    {
+        $table = new class($this->db->getDriver(), 't', '') extends SQLiteTable {
+            public function normalized(): AbstractTable
+            {
+                return $this->normalizeSchema();
+            }
+        };
+        $table->primary('id');
+        $table->integer('a');
+        $table->integer('b');
+        $table->integer('c');
+        $table->foreignKey(['a'])->references('p', ['id']);
+        $table->foreignKey(['a', 'b'])->references('p', ['id', 'other_id']);
+        $table->foreignKey(['c'])->references('p', ['id']);
+
+        $parent = $this->table('p');
+        $parent->primary('id');
+        $parent->integer('other_id');
+        $parent->index(['id', 'other_id'])->unique();
+        $parent->save();
+
+        $table->save();
+        $table->dropColumn('a');
+
+        $normalized = $table->normalized();
+
+        Assert::false($normalized->hasForeignKey(['a']));
+        Assert::false($normalized->hasForeignKey(['a', 'b']));
+        Assert::true($normalized->hasForeignKey(['c']));
+    }
+
     private function table(string $name): AbstractTable
     {
         return $this->db->table($name)->getSchema();
