@@ -277,6 +277,26 @@ final class DatetimeColumnTest extends CommonClass
     }
 
     #[Test]
+    public function testAlterColumnPreservesTimestampExpression(): void
+    {
+        $this->database->execute(
+            "CREATE TABLE `table` (
+                `id` int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                `created_at` datetime NOT NULL,
+                `target` timestamp NOT NULL DEFAULT (ADDTIME(`created_at`, '02:00:00'))
+            )",
+        );
+
+        $schema = $this->schema('table');
+        $schema->column('target')->nullable(true);
+        $schema->save(Handler::DO_ALL);
+
+        Assert::true($this->fetchSchema($schema)->column('target')->isNullable());
+        $this->database->table('table')->insertOne(['created_at' => '2026-01-01 12:00:00']);
+        Assert::same($this->database->query('SELECT `target` FROM `table`')->fetchColumn(), '2026-01-01 14:00:00');
+    }
+
+    #[Test]
     public function testExistingZeroTimestampWithSizeIsReflected(): void
     {
         $mode = $this->database->query('SELECT @@SESSION.sql_mode')->fetchColumn();

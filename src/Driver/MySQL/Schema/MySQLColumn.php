@@ -332,6 +332,19 @@ class MySQLColumn extends AbstractColumn
         }
 
         if (
+            \is_string($column->defaultValue)
+            && \in_array($column->type, ['date', 'time', 'datetime', 'timestamp'], true)
+            && \preg_match(self::CURRENT_TIMESTAMP_PATTERN, $column->defaultValue) !== 1
+        ) {
+            // SHOW FULL COLUMNS escapes expressions on MySQL. MariaDB returns the SQL without DEFAULT_GENERATED.
+            if (\str_contains((string) $schema['Extra'], 'DEFAULT_GENERATED')) {
+                $column->defaultValue = new Fragment('(' . \stripslashes($column->defaultValue) . ')');
+            } elseif (\str_contains($column->defaultValue, '(')) {
+                $column->defaultValue = new Fragment("({$column->defaultValue})");
+            }
+        }
+
+        if (
             $column->defaultValue === '0000-00-00 00:00:00' . ($column->size > 0 ? '.' . \str_repeat('0', $column->size) : '')
             && $column->getAbstractType() === 'timestamp'
         ) {

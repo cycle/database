@@ -32,6 +32,14 @@ final class MySQLColumnTest
         yield 'MySQL date expression' => ['date', 'now()'];
     }
 
+    public static function reflectedExpressionProvider(): iterable
+    {
+        yield 'MySQL timestamp' => ['timestamp', "addtime(`created_at`,_utf8mb4\\'02:00:00\\')", 'DEFAULT_GENERATED', "(addtime(`created_at`,_utf8mb4'02:00:00'))"];
+        yield 'MySQL date' => ['date', 'curdate()', 'DEFAULT_GENERATED', '(curdate())'];
+        yield 'MariaDB datetime' => ['datetime', 'utc_timestamp()', '', '(utc_timestamp())'];
+        yield 'MariaDB time' => ['time', 'curtime()', '', '(curtime())'];
+    }
+
     public static function renderedCurrentTimestampProvider(): iterable
     {
         yield 'datetime(6)' => ['datetime', 6, MySQLColumn::DATETIME_NOW, '`target` datetime (6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)'];
@@ -108,6 +116,19 @@ final class MySQLColumnTest
         ]);
 
         Assert::equals($column->getDefaultValue(), new Fragment(MySQLColumn::DATETIME_NOW));
+    }
+
+    #[DataProvider('reflectedExpressionProvider')]
+    public function testReflectedDatetimeExpression(string $type, string $default, string $extra, string $expected): void
+    {
+        $column = self::reflect($type, $default, $extra);
+
+        Assert::equals($column->getDefaultValue(), new Fragment($expected));
+    }
+
+    public function testParenthesesInStringDefaultAreKeptAsText(): void
+    {
+        Assert::same(self::reflect('varchar(32)', 'today (local)')->getDefaultValue(), 'today (local)');
     }
 
     #[DataProvider('renderedCurrentTimestampProvider')]
@@ -189,7 +210,7 @@ final class MySQLColumnTest
         Assert::notSame(self::reflect('datetime', '0000-00-00 00:00:00')->getDefaultValue()->getTimestamp(), 0);
     }
 
-    private static function reflect(string $type, string $default): MySQLColumn
+    private static function reflect(string $type, string $default, string $extra = ''): MySQLColumn
     {
         return MySQLColumn::createInstance('table', [
             'Field' => 'target',
@@ -197,7 +218,7 @@ final class MySQLColumnTest
             'Comment' => '',
             'Null' => 'NO',
             'Default' => $default,
-            'Extra' => '',
+            'Extra' => $extra,
         ]);
     }
 
