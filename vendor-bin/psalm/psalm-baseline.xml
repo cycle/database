@@ -1480,9 +1480,6 @@
       <code><![CDATA[query]]></code>
       <code><![CDATA[query]]></code>
     </PossiblyNullReference>
-    <TypeDoesNotContainType>
-      <code><![CDATA[$column->getName() === $foreign->getColumns()]]></code>
-    </TypeDoesNotContainType>
     <UndefinedInterfaceMethod>
       <code><![CDATA[getSource]]></code>
       <code><![CDATA[identifier]]></code>

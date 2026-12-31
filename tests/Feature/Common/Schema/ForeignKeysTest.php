@@ -331,4 +331,88 @@ abstract class ForeignKeysTest extends DatabaseTestCase
         Assert::true($this->schema('schema')->hasForeignKey(['external_id']));
         Assert::true($this->schema('schema')->hasIndex(['external_id']));
     }
+
+    #[Test]
+    public function testDropColumnForgetsForeignKey(): void
+    {
+        $schema = $this->schema('schema');
+        Assert::false($schema->exists());
+        Assert::true($this->sampleSchema('external')->exists());
+
+        $schema->primary('id');
+        $schema->integer('external_id');
+        $schema->integer('other_id');
+        $schema->foreignKey(['external_id'])->references('external', ['id']);
+        $schema->foreignKey(['other_id'])->references('external', ['secondary_id']);
+        $schema->save(Handler::DO_ALL);
+
+        Assert::true($this->schema('schema')->hasForeignKey(['external_id']));
+        Assert::true($this->schema('schema')->hasForeignKey(['other_id']));
+
+        $schema = $this->schema('schema');
+        $schema->dropColumn('external_id');
+        $schema->save(Handler::DO_ALL);
+
+        Assert::false($schema->hasForeignKey(['external_id']));
+        Assert::false($schema->hasIndex(['external_id']));
+        Assert::true($schema->hasForeignKey(['other_id']));
+        SchemaAssert::sameAsInDb($schema);
+
+        // A subsequent save on the same instance must not try to recreate the dropped FK.
+        $schema->save(Handler::DO_ALL);
+        SchemaAssert::sameAsInDb($schema);
+    }
+
+    #[Test]
+    public function testDropColumnForgetsCompositeForeignKey(): void
+    {
+        $schema = $this->schema('schema');
+        Assert::false($schema->exists());
+        Assert::true($this->sampleSchema('external')->exists());
+
+        $schema->primary('id');
+        $schema->integer('external_id');
+        $schema->integer('external_id_2');
+        $schema->foreignKey(['external_id', 'external_id_2'])
+            ->references('external', ['secondary_id_2', 'secondary_id_3']);
+        $schema->save(Handler::DO_ALL);
+
+        Assert::true($this->schema('schema')->hasForeignKey(['external_id', 'external_id_2']));
+
+        $schema = $this->schema('schema');
+        $schema->dropColumn('external_id_2');
+        $schema->save(Handler::DO_ALL);
+
+        Assert::false($schema->hasForeignKey(['external_id', 'external_id_2']));
+        Assert::false($schema->hasIndex(['external_id', 'external_id_2']));
+        SchemaAssert::sameAsInDb($schema);
+
+        $reloaded = $this->schema('schema');
+        Assert::true($reloaded->hasColumn('external_id'));
+        Assert::false($reloaded->hasColumn('external_id_2'));
+        Assert::false($reloaded->hasForeignKey(['external_id', 'external_id_2']));
+    }
+
+    #[Test]
+    public function testReflectorDropColumnWithForeignKey(): void
+    {
+        $schema = $this->schema('schema');
+        Assert::false($schema->exists());
+        Assert::true($this->sampleSchema('external')->exists());
+
+        $schema->primary('id');
+        $schema->integer('external_id');
+        $schema->foreignKey(['external_id'])->references('external', ['id']);
+        $schema->save(Handler::DO_ALL);
+
+        $schema = $this->schema('schema');
+        $schema->dropColumn('external_id');
+
+        $reflector = new \Cycle\Database\Schema\Reflector();
+        $reflector->addTable($schema);
+        $reflector->run();
+
+        Assert::false($schema->hasForeignKey(['external_id']));
+        SchemaAssert::sameAsInDb($schema);
+    }
 }
